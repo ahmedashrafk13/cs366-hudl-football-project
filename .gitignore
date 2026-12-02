@@ -1,0 +1,19 @@
+# Raw downloads (~440 MB of StatsBomb JSON + football-data.co.uk CSVs) are fetched by pipeline/00_download.py.
+# The cleaned tables in data/clean/ are committed, so steps 3 onwards run without downloading.
+data/raw/
+
+# Scratch builds and test renders
+build/
+
+# Course lecture notes (instructor material) and third-party template sources
+reference/lectures/
+report/template_src/
+tools/tectonic/
+
+# Python / OS / Office leftovers
+__pycache__/
+*.pyc
+.venv*/
+~$*
+Thumbs.db
+.DS_Store

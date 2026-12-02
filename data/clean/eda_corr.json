@@ -1,0 +1,82 @@
+{
+ "points /match": {
+  "points /match": 1.0,
+  "xG for /match": 0.79,
+  "xG against /match": -0.785,
+  "possession": 0.642,
+  "PPDA": -0.423,
+  "def. height (m)": 0.658,
+  "pass length (m)": -0.599,
+  "pre-season Elo": 0.762
+ },
+ "xG for /match": {
+  "points /match": 0.79,
+  "xG for /match": 1.0,
+  "xG against /match": -0.568,
+  "possession": 0.691,
+  "PPDA": -0.496,
+  "def. height (m)": 0.642,
+  "pass length (m)": -0.538,
+  "pre-season Elo": 0.756
+ },
+ "xG against /match": {
+  "points /match": -0.785,
+  "xG for /match": -0.568,
+  "xG against /match": 1.0,
+  "possession": -0.556,
+  "PPDA": 0.364,
+  "def. height (m)": -0.732,
+  "pass length (m)": 0.572,
+  "pre-season Elo": -0.626
+ },
+ "possession": {
+  "points /match": 0.642,
+  "xG for /match": 0.691,
+  "xG against /match": -0.556,
+  "possession": 1.0,
+  "PPDA": -0.573,
+  "def. height (m)": 0.66,
+  "pass length (m)": -0.828,
+  "pre-season Elo": 0.717
+ },
+ "PPDA": {
+  "points /match": -0.423,
+  "xG for /match": -0.496,
+  "xG against /match": 0.364,
+  "possession": -0.573,
+  "PPDA": 1.0,
+  "def. height (m)": -0.666,
+  "pass length (m)": 0.349,
+  "pre-season Elo": -0.491
+ },
+ "def. height (m)": {
+  "points /match": 0.658,
+  "xG for /match": 0.642,
+  "xG against /match": -0.732,
+  "possession": 0.66,
+  "PPDA": -0.666,
+  "def. height (m)": 1.0,
+  "pass length (m)": -0.577,
+  "pre-season Elo": 0.669
+ },
+ "pass length (m)": {
+  "points /match": -0.599,
+  "xG for /match": -0.538,
+  "xG against /match": 0.572,
+  "possession": -0.828,
+  "PPDA": 0.349,
+  "def. height (m)": -0.577,
+  "pass length (m)": 1.0,
+  "pre-season Elo": -0.625
+ },
+ "pre-season Elo": {
+  "points /match": 0.762,
+  "xG for /match": 0.756,
+  "xG against /match": -0.626,
+  "possession": 0.717,
+  "PPDA": -0.491,
+  "def. height (m)": 0.669,
+  "pass length (m)": -0.625,
+  "pre-season Elo": 1.0
+ }
+}

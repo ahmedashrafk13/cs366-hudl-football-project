@@ -1,0 +1,1015 @@
+{
+ "n_shots": 37888,
+ "n_matches": 1517,
+ "n_teams": 80,
+ "n_players": 2176,
+ "n_players_with_shot": 1800,
+ "n_goals_shots": 3869,
+ "n_goals_total": 3997,
+ "n_own_goals": 128,
+ "total_xg": 3746.8,
+ "conversion": 0.1021,
+ "mean_xg": 0.0989,
+ "median_xg": 0.0506,
+ "share_shots_xg_below_005": 0.495,
+ "share_goals_from_xg_above_03": 0.371,
+ "shots_per_match": 24.98,
+ "goals_per_match_by_league": {
+  "La Liga": 2.74,
+  "Ligue 1": 2.52,
+  "Premier League": 2.7,
+  "Serie A": 2.58
+ },
+ "xg_per_match_by_league": {
+  "La Liga": 2.58,
+  "Ligue 1": 2.32,
+  "Premier League": 2.56,
+  "Serie A": 2.42
+ },
+ "shots_per_match_by_league": {
+  "La Liga": 24.1,
+  "Ligue 1": 23.4,
+  "Premier League": 26.1,
+  "Serie A": 26.3
+ },
+ "conversion_by_league": {
+  "La Liga": 0.1106,
+  "Ligue 1": 0.1039,
+  "Premier League": 0.0997,
+  "Serie A": 0.0951
+ },
+ "xg_per_shot_by_league": {
+  "La Liga": 0.1069,
+  "Ligue 1": 0.0993,
+  "Premier League": 0.098,
+  "Serie A": 0.0921
+ },
+ "header_share_by_league": {
+  "La Liga": 0.163,
+  "Ligue 1": 0.181,
+  "Premier League": 0.162,
+  "Serie A": 0.142
+ },
+ "inside_box_share_by_league": {
+  "La Liga": 0.612,
+  "Ligue 1": 0.585,
+  "Premier League": 0.59,
+  "Serie A": 0.538
+ },
+ "home_win_share": 0.445,
+ "draw_share": 0.265,
+ "away_win_share": 0.29,
+ "home_xg_per_match": 1.391,
+ "away_xg_per_match": 1.079,
+ "home_points_per_match": 1.6,
+ "away_points_per_match": 1.135,
+ "calibration": [
+  {
+   "xg_band": "0.00-0.05",
+   "n": 18764,
+   "xg": 0.0266,
+   "rate": 0.024
+  },
+  {
+   "xg_band": "0.05-0.10",
+   "n": 9505,
+   "xg": 0.0707,
+   "rate": 0.0718
+  },
+  {
+   "xg_band": "0.10-0.15",
+   "n": 3400,
+   "xg": 0.1216,
+   "rate": 0.1382
+  },
+  {
+   "xg_band": "0.15-0.20",
+   "n": 1673,
+   "xg": 0.1727,
+   "rate": 0.1925
+  },
+  {
+   "xg_band": "0.20-0.30",
+   "n": 1812,
+   "xg": 0.2445,
+   "rate": 0.2815
+  },
+  {
+   "xg_band": "0.30-0.40",
+   "n": 962,
+   "xg": 0.3469,
+   "rate": 0.3555
+  },
+  {
+   "xg_band": "0.40-0.50",
+   "n": 598,
+   "xg": 0.4458,
+   "rate": 0.4431
+  },
+  {
+   "xg_band": "0.50-0.60",
+   "n": 337,
+   "xg": 0.5434,
+   "rate": 0.5668
+  },
+  {
+   "xg_band": "0.60-0.70",
+   "n": 175,
+   "xg": 0.6475,
+   "rate": 0.6286
+  },
+  {
+   "xg_band": "0.70-0.80",
+   "n": 488,
+   "xg": 0.7778,
+   "rate": 0.7582
+  },
+  {
+   "xg_band": "0.80+",
+   "n": 174,
+   "xg": 0.8833,
+   "rate": 0.8966
+  }
+ ],
+ "brier_xg": 0.0712,
+ "brier_constant": 0.0917,
+ "by_zone": [
+  {
+   "zone": "Central box",
+   "shots": 12533,
+   "goals": 2119,
+   "xg": 2052.0033,
+   "conv": 0.1691,
+   "share_shots": 0.3308,
+   "share_goals": 0.5477
+  },
+  {
+   "zone": "Edge / outside box",
+   "shots": 12723,
+   "goals": 492,
+   "xg": 493.3096,
+   "conv": 0.0387,
+   "share_shots": 0.3358,
+   "share_goals": 0.1272
+  },
+  {
+   "zone": "Long range (30 m+)",
+   "shots": 3174,
+   "goals": 48,
+   "xg": 44.5785,
+   "conv": 0.0151,
+   "share_shots": 0.0838,
+   "share_goals": 0.0124
+  },
+  {
+   "zone": "Six-yard box",
+   "shots": 2546,
+   "goals": 770,
+   "xg": 739.1753,
+   "conv": 0.3024,
+   "share_shots": 0.0672,
+   "share_goals": 0.199
+  },
+  {
+   "zone": "Wide box",
+   "shots": 6912,
+   "goals": 440,
+   "xg": 417.7803,
+   "conv": 0.0637,
+   "share_shots": 0.1824,
+   "share_goals": 0.1137
+  }
+ ],
+ "by_body_part": [
+  {
+   "body_part": "Head",
+   "shots": 6115,
+   "goals": 654,
+   "xg": 657.0307,
+   "conv": 0.107,
+   "share_shots": 0.1614,
+   "share_goals": 0.169
+  },
+  {
+   "body_part": "Left Foot",
+   "shots": 11939,
+   "goals": 1117,
+   "xg": 1102.0671,
+   "conv": 0.0936,
+   "share_shots": 0.3151,
+   "share_goals": 0.2887
+  },
+  {
+   "body_part": "Other (chest, knee...)",
+   "shots": 87,
+   "goals": 31,
+   "xg": 27.0221,
+   "conv": 0.3563,
+   "share_shots": 0.0023,
+   "share_goals": 0.008
+  },
+  {
+   "body_part": "Right Foot",
+   "shots": 19747,
+   "goals": 2067,
+   "xg": 1960.7271,
+   "conv": 0.1047,
+   "share_shots": 0.5212,
+   "share_goals": 0.5342
+  }
+ ],
+ "by_assist_type": [
+  {
+   "assist_type": "Cross",
+   "shots": 4557,
+   "goals": 658,
+   "xg": 636.317,
+   "conv": 0.1444,
+   "share_shots": 0.1203,
+   "share_goals": 0.1701
+  },
+  {
+   "assist_type": "Cut-back",
+   "shots": 666,
+   "goals": 98,
+   "xg": 102.1194,
+   "conv": 0.1471,
+   "share_shots": 0.0176,
+   "share_goals": 0.0253
+  },
+  {
+   "assist_type": "Ground pass",
+   "shots": 11700,
+   "goals": 745,
+   "xg": 758.1581,
+   "conv": 0.0637,
+   "share_shots": 0.3088,
+   "share_goals": 0.1926
+  },
+  {
+   "assist_type": "Lofted pass",
+   "shots": 4803,
+   "goals": 414,
+   "xg": 432.8805,
+   "conv": 0.0862,
+   "share_shots": 0.1268,
+   "share_goals": 0.107
+  },
+  {
+   "assist_type": "No assist (individual / rebound)",
+   "shots": 10853,
+   "goals": 1273,
+   "xg": 1226.4874,
+   "conv": 0.1173,
+   "share_shots": 0.2864,
+   "share_goals": 0.329
+  },
+  {
+   "assist_type": "Set-piece delivery",
+   "shots": 4131,
+   "goals": 321,
+   "xg": 322.941,
+   "conv": 0.0777,
+   "share_shots": 0.109,
+   "share_goals": 0.083
+  },
+  {
+   "assist_type": "Through ball",
+   "shots": 1178,
+   "goals": 360,
+   "xg": 267.9436,
+   "conv": 0.3056,
+   "share_shots": 0.0311,
+   "share_goals": 0.093
+  }
+ ],
+ "by_play_pattern": [
+  {
+   "play_pattern": "From Corner",
+   "shots": 6050,
+   "goals": 520,
+   "xg": 541.5161,
+   "conv": 0.086,
+   "share_shots": 0.1597,
+   "share_goals": 0.1344
+  },
+  {
+   "play_pattern": "From Counter",
+   "shots": 1706,
+   "goals": 265,
+   "xg": 242.0939,
+   "conv": 0.1553,
+   "share_shots": 0.045,
+   "share_goals": 0.0685
+  },
+  {
+   "play_pattern": "From Free Kick",
+   "shots": 7843,
+   "goals": 717,
+   "xg": 642.575,
+   "conv": 0.0914,
+   "share_shots": 0.207,
+   "share_goals": 0.1853
+  },
+  {
+   "play_pattern": "From Goal Kick",
+   "shots": 1458,
+   "goals": 139,
+   "xg": 137.0195,
+   "conv": 0.0953,
+   "share_shots": 0.0385,
+   "share_goals": 0.0359
+  },
+  {
+   "play_pattern": "From Keeper",
+   "shots": 631,
+   "goals": 58,
+   "xg": 54.5972,
+   "conv": 0.0919,
+   "share_shots": 0.0167,
+   "share_goals": 0.015
+  },
+  {
+   "play_pattern": "From Kick Off",
+   "shots": 425,
+   "goals": 33,
+   "xg": 35.0759,
+   "conv": 0.0776,
+   "share_shots": 0.0112,
+   "share_goals": 0.0085
+  },
+  {
+   "play_pattern": "From Throw In",
+   "shots": 6714,
+   "goals": 590,
+   "xg": 582.698,
+   "conv": 0.0879,
+   "share_shots": 0.1772,
+   "share_goals": 0.1525
+  },
+  {
+   "play_pattern": "Other",
+   "shots": 448,
+   "goals": 309,
+   "xg": 323.3132,
+   "conv": 0.6897,
+   "share_shots": 0.0118,
+   "share_goals": 0.0799
+  },
+  {
+   "play_pattern": "Regular Play",
+   "shots": 12613,
+   "goals": 1238,
+   "xg": 1187.9582,
+   "conv": 0.0982,
+   "share_shots": 0.3329,
+   "share_goals": 0.32
+  }
+ ],
+ "by_shot_type": [
+  {
+   "shot_type": "Corner",
+   "shots": 7,
+   "goals": 3,
+   "xg": 0.0014,
+   "conv": 0.4286,
+   "share_shots": 0.0002,
+   "share_goals": 0.0008
+  },
+  {
+   "shot_type": "Free Kick",
+   "shots": 1749,
+   "goals": 113,
+   "xg": 69.514,
+   "conv": 0.0646,
+   "share_shots": 0.0462,
+   "share_goals": 0.0292
+  },
+  {
+   "shot_type": "Open Play",
+   "shots": 35732,
+   "goals": 3453,
+   "xg": 3363.9316,
+   "conv": 0.0966,
+   "share_shots": 0.9431,
+   "share_goals": 0.8925
+  },
+  {
+   "shot_type": "Penalty",
+   "shots": 400,
+   "goals": 300,
+   "xg": 313.4,
+   "conv": 0.75,
+   "share_shots": 0.0106,
+   "share_goals": 0.0775
+  }
+ ],
+ "by_game_state": [
+  {
+   "game_state": "Leading",
+   "shots": 9140,
+   "goals": 1230,
+   "xg": 1082.3596,
+   "conv": 0.1346,
+   "share_shots": 0.2412,
+   "share_goals": 0.3179
+  },
+  {
+   "game_state": "Level",
+   "shots": 18150,
+   "goals": 1706,
+   "xg": 1680.3095,
+   "conv": 0.094,
+   "share_shots": 0.479,
+   "share_goals": 0.4409
+  },
+  {
+   "game_state": "Trailing",
+   "shots": 10598,
+   "goals": 933,
+   "xg": 984.1779,
+   "conv": 0.088,
+   "share_shots": 0.2797,
+   "share_goals": 0.2411
+  }
+ ],
+ "by_position_group": [
+  {
+   "position_group": "Defender",
+   "shots": 5998,
+   "goals": 449,
+   "xg": 457.7352,
+   "conv": 0.0749,
+   "share_shots": 0.1583,
+   "share_goals": 0.1161
+  },
+  {
+   "position_group": "Forward",
+   "shots": 17728,
+   "goals": 2291,
+   "xg": 2189.7088,
+   "conv": 0.1292,
+   "share_shots": 0.4679,
+   "share_goals": 0.5921
+  },
+  {
+   "position_group": "Goalkeeper",
+   "shots": 3,
+   "goals": 0,
+   "xg": 0.3659,
+   "conv": 0.0,
+   "share_shots": 0.0001,
+   "share_goals": 0.0
+  },
+  {
+   "position_group": "Midfielder",
+   "shots": 14159,
+   "goals": 1129,
+   "xg": 1099.0371,
+   "conv": 0.0797,
+   "share_shots": 0.3737,
+   "share_goals": 0.2918
+  }
+ ],
+ "teams_pts_minus_xpts_top": [
+  {
+   "team": "Atl\u00e9tico Madrid",
+   "league": "La Liga",
+   "points": 88,
+   "xpts": 72.1,
+   "pts_minus_xpts": 15.9,
+   "rank": 3.0,
+   "xrank": 3.0
+  },
+  {
+   "team": "Real Madrid",
+   "league": "La Liga",
+   "points": 90,
+   "xpts": 74.9,
+   "pts_minus_xpts": 15.1,
+   "rank": 2.0,
+   "xrank": 2.0
+  },
+  {
+   "team": "Leicester City",
+   "league": "Premier League",
+   "points": 81,
+   "xpts": 66.2,
+   "pts_minus_xpts": 14.8,
+   "rank": 1.0,
+   "xrank": 4.0
+  },
+  {
+   "team": "Bastia",
+   "league": "Ligue 1",
+   "points": 50,
+   "xpts": 36.4,
+   "pts_minus_xpts": 13.6,
+   "rank": 10.0,
+   "xrank": 19.0
+  },
+  {
+   "team": "Villarreal",
+   "league": "La Liga",
+   "points": 64,
+   "xpts": 50.5,
+   "pts_minus_xpts": 13.5,
+   "rank": 4.0,
+   "xrank": 10.0
+  },
+  {
+   "team": "AS Roma",
+   "league": "Serie A",
+   "points": 80,
+   "xpts": 67.1,
+   "pts_minus_xpts": 12.9,
+   "rank": 3.0,
+   "xrank": 3.0
+  }
+ ],
+ "teams_pts_minus_xpts_bottom": [
+  {
+   "team": "Toulouse",
+   "league": "Ligue 1",
+   "points": 40,
+   "xpts": 60.1,
+   "pts_minus_xpts": -20.1,
+   "rank": 17.0,
+   "xrank": 3.0
+  },
+  {
+   "team": "Aston Villa",
+   "league": "Premier League",
+   "points": 17,
+   "xpts": 31.2,
+   "pts_minus_xpts": -14.2,
+   "rank": 20.0,
+   "xrank": 20.0
+  },
+  {
+   "team": "Hellas Verona",
+   "league": "Serie A",
+   "points": 28,
+   "xpts": 42.0,
+   "pts_minus_xpts": -14.0,
+   "rank": 20.0,
+   "xrank": 16.0
+  },
+  {
+   "team": "Torino",
+   "league": "Serie A",
+   "points": 45,
+   "xpts": 58.3,
+   "pts_minus_xpts": -13.3,
+   "rank": 13.0,
+   "xrank": 6.0
+  },
+  {
+   "team": "Udinese",
+   "league": "Serie A",
+   "points": 39,
+   "xpts": 50.6,
+   "pts_minus_xpts": -11.6,
+   "rank": 17.0,
+   "xrank": 10.0
+  },
+  {
+   "team": "Sevilla",
+   "league": "La Liga",
+   "points": 52,
+   "xpts": 62.9,
+   "pts_minus_xpts": -10.9,
+   "rank": 7.0,
+   "xrank": 4.0
+  }
+ ],
+ "corr_points_xpts_team": 0.892,
+ "corr_points_goal_diff": 0.955,
+ "corr_points_xg_diff": 0.888,
+ "corr_points_elo_preseason": 0.76,
+ "mae_pts_vs_xpts": 6.05,
+ "champions": [
+  {
+   "league": "Ligue 1",
+   "team": "Paris Saint-Germain",
+   "points": 93,
+   "xpts": 82.7,
+   "xrank": 1.0
+  },
+  {
+   "league": "La Liga",
+   "team": "Barcelona",
+   "points": 91,
+   "xpts": 88.5,
+   "xrank": 1.0
+  },
+  {
+   "league": "Serie A",
+   "team": "Juventus",
+   "points": 91,
+   "xpts": 79.2,
+   "xrank": 1.0
+  },
+  {
+   "league": "Premier League",
+   "team": "Leicester City",
+   "points": 81,
+   "xpts": 66.2,
+   "xrank": 4.0
+  }
+ ],
+ "players_30_np_shots": 420,
+ "players_sig_over": 29,
+ "players_sig_under": 3,
+ "top_finishers": [
+  {
+   "player": "Luis Su\u00e1rez",
+   "team": "Barcelona",
+   "np_shots": 134.0,
+   "np_goals": 37.0,
+   "npxg": 23.73,
+   "np_goals_minus_npxg": 13.27,
+   "finishing_z": 3.37
+  },
+  {
+   "player": "Zlatan Ibrahimovi\u0107",
+   "team": "Paris Saint-Germain",
+   "np_shots": 142.0,
+   "np_goals": 31.0,
+   "npxg": 18.0,
+   "np_goals_minus_npxg": 13.0,
+   "finishing_z": 3.59
+  },
+  {
+   "player": "Gonzalo Higua\u00edn",
+   "team": "Napoli",
+   "np_shots": 179.0,
+   "np_goals": 33.0,
+   "npxg": 22.68,
+   "np_goals_minus_npxg": 10.32,
+   "finishing_z": 2.52
+  },
+  {
+   "player": "Gareth Bale",
+   "team": "Real Madrid",
+   "np_shots": 81.0,
+   "np_goals": 19.0,
+   "npxg": 8.99,
+   "np_goals_minus_npxg": 10.01,
+   "finishing_z": 3.9
+  },
+  {
+   "player": "Lionel Messi",
+   "team": "Barcelona",
+   "np_shots": 151.0,
+   "np_goals": 23.0,
+   "npxg": 15.78,
+   "np_goals_minus_npxg": 7.22,
+   "finishing_z": 2.05
+  },
+  {
+   "player": "Antoine Griezmann",
+   "team": "Atl\u00e9tico Madrid",
+   "np_shots": 90.0,
+   "np_goals": 21.0,
+   "npxg": 14.4,
+   "np_goals_minus_npxg": 6.6,
+   "finishing_z": 2.18
+  },
+  {
+   "player": "Karim Benzema",
+   "team": "Real Madrid",
+   "np_shots": 98.0,
+   "np_goals": 24.0,
+   "npxg": 17.41,
+   "np_goals_minus_npxg": 6.59,
+   "finishing_z": 1.97
+  },
+  {
+   "player": "Sergio Ag\u00fcero",
+   "team": "Manchester City",
+   "np_shots": 113.0,
+   "np_goals": 20.0,
+   "npxg": 13.76,
+   "np_goals_minus_npxg": 6.24,
+   "finishing_z": 1.97
+  }
+ ],
+ "worst_finishers": [
+  {
+   "player": "Edin D\u017eeko",
+   "team": "AS Roma",
+   "np_shots": 86.0,
+   "np_goals": 6.0,
+   "npxg": 11.9,
+   "np_goals_minus_npxg": -5.9,
+   "finishing_z": -2.12
+  },
+  {
+   "player": "\u00c1lvaro V\u00e1zquez",
+   "team": "Getafe",
+   "np_shots": 47.0,
+   "np_goals": 4.0,
+   "npxg": 8.5,
+   "np_goals_minus_npxg": -4.5,
+   "finishing_z": -2.06
+  },
+  {
+   "player": "Luca Toni",
+   "team": "Hellas Verona",
+   "np_shots": 58.0,
+   "np_goals": 3.0,
+   "npxg": 7.46,
+   "np_goals_minus_npxg": -4.46,
+   "finishing_z": -1.95
+  },
+  {
+   "player": "Giampaolo Pazzini",
+   "team": "Hellas Verona",
+   "np_shots": 76.0,
+   "np_goals": 3.0,
+   "npxg": 7.43,
+   "np_goals_minus_npxg": -4.43,
+   "finishing_z": -1.9
+  },
+  {
+   "player": "Cameron Jerome",
+   "team": "Norwich City",
+   "np_shots": 49.0,
+   "np_goals": 3.0,
+   "npxg": 7.3,
+   "np_goals_minus_npxg": -4.3,
+   "finishing_z": -1.95
+  }
+ ],
+ "top_xa": [
+  {
+   "player": "Mesut \u00d6zil",
+   "team": "Arsenal",
+   "xa": 13.78,
+   "assists": 19.0,
+   "key_passes": 142.0
+  },
+  {
+   "player": "Neymar",
+   "team": "Barcelona",
+   "xa": 13.66,
+   "assists": 12.0,
+   "key_passes": 94.0
+  },
+  {
+   "player": "\u00c1ngel Di Mar\u00eda",
+   "team": "Paris Saint-Germain",
+   "xa": 12.04,
+   "assists": 17.0,
+   "key_passes": 90.0
+  },
+  {
+   "player": "Lionel Messi",
+   "team": "Barcelona",
+   "xa": 11.53,
+   "assists": 15.0,
+   "key_passes": 74.0
+  },
+  {
+   "player": "Dimitri Payet",
+   "team": "West Ham United",
+   "xa": 10.87,
+   "assists": 12.0,
+   "key_passes": 112.0
+  },
+  {
+   "player": "Ryad Boudebouz",
+   "team": "Montpellier",
+   "xa": 10.82,
+   "assists": 11.0,
+   "key_passes": 118.0
+  }
+ ],
+ "xg_winner_wins_share_decisive": 0.766,
+ "xg_better_side_wins": 0.563,
+ "xg_better_side_draws": 0.265,
+ "xg_better_side_loses": 0.172,
+ "better_xg_wins_margin_0_0.5": {
+  "n": 536,
+  "win": 0.412
+ },
+ "better_xg_wins_margin_0.5_1.0": {
+  "n": 429,
+  "win": 0.534
+ },
+ "better_xg_wins_margin_1.0_1.5": {
+  "n": 270,
+  "win": 0.667
+ },
+ "better_xg_wins_margin_1.5_9": {
+  "n": 282,
+  "win": 0.794
+ },
+ "market_favourite_wins": 0.516,
+ "brier_market_home": 0.2133,
+ "brier_xg_home": 0.1997,
+ "corr_market_vs_xg_home": 0.535,
+ "corr_elo_diff_xg_diff": 0.512,
+ "pinnacle_mean_overround": 0.0203,
+ "game_state": [
+  {
+   "game_state": "Leading",
+   "minutes": 74644.19,
+   "shots": 9140.0,
+   "xg": 1082.364,
+   "goals": 1230.0,
+   "shots_per90": 11.02,
+   "xg_per90": 1.305,
+   "xg_per_shot": 0.118
+  },
+  {
+   "game_state": "Level",
+   "minutes": 139409.56,
+   "shots": 18150.0,
+   "xg": 1680.264,
+   "goals": 1706.0,
+   "shots_per90": 11.717,
+   "xg_per90": 1.085,
+   "xg_per_shot": 0.093
+  },
+  {
+   "game_state": "Trailing",
+   "minutes": 74644.19,
+   "shots": 10598.0,
+   "xg": 984.186,
+   "goals": 933.0,
+   "shots_per90": 12.778,
+   "xg_per90": 1.187,
+   "xg_per_shot": 0.093
+  }
+ ],
+ "minutes_share_by_state": {
+  "Leading": 0.259,
+  "Level": 0.483,
+  "Trailing": 0.259
+ },
+ "by_minute5": [
+  {
+   "minute_bin": "00-04",
+   "shots": 1420,
+   "goals": 139,
+   "xg": 132.1431
+  },
+  {
+   "minute_bin": "05-09",
+   "shots": 1790,
+   "goals": 183,
+   "xg": 172.6561
+  },
+  {
+   "minute_bin": "10-14",
+   "shots": 1849,
+   "goals": 183,
+   "xg": 172.625
+  },
+  {
+   "minute_bin": "15-19",
+   "shots": 1875,
+   "goals": 191,
+   "xg": 177.3399
+  },
+  {
+   "minute_bin": "20-24",
+   "shots": 1868,
+   "goals": 187,
+   "xg": 173.3201
+  },
+  {
+   "minute_bin": "25-29",
+   "shots": 1983,
+   "goals": 176,
+   "xg": 188.8487
+  },
+  {
+   "minute_bin": "30-34",
+   "shots": 1917,
+   "goals": 192,
+   "xg": 189.8316
+  },
+  {
+   "minute_bin": "35-39",
+   "shots": 1930,
+   "goals": 179,
+   "xg": 186.9112
+  },
+  {
+   "minute_bin": "40-44",
+   "shots": 2026,
+   "goals": 212,
+   "xg": 197.9572
+  },
+  {
+   "minute_bin": "45+ 1H",
+   "shots": 570,
+   "goals": 69,
+   "xg": 58.1809
+  },
+  {
+   "minute_bin": "45-49",
+   "shots": 1873,
+   "goals": 194,
+   "xg": 186.0112
+  },
+  {
+   "minute_bin": "50-54",
+   "shots": 2146,
+   "goals": 206,
+   "xg": 213.6461
+  },
+  {
+   "minute_bin": "55-59",
+   "shots": 2168,
+   "goals": 234,
+   "xg": 220.8897
+  },
+  {
+   "minute_bin": "60-64",
+   "shots": 2118,
+   "goals": 213,
+   "xg": 210.5599
+  },
+  {
+   "minute_bin": "65-69",
+   "shots": 2040,
+   "goals": 208,
+   "xg": 201.8132
+  },
+  {
+   "minute_bin": "70-74",
+   "shots": 2086,
+   "goals": 215,
+   "xg": 213.6058
+  },
+  {
+   "minute_bin": "75-79",
+   "shots": 2069,
+   "goals": 223,
+   "xg": 211.1236
+  },
+  {
+   "minute_bin": "80-84",
+   "shots": 2122,
+   "goals": 253,
+   "xg": 219.79
+  },
+  {
+   "minute_bin": "85-89",
+   "shots": 2241,
+   "goals": 224,
+   "xg": 226.2331
+  },
+  {
+   "minute_bin": "90+",
+   "shots": 1797,
+   "goals": 188,
+   "xg": 193.3606
+  }
+ ],
+ "share_goals_after_75": 0.23,
+ "ppda_by_league": {
+  "La Liga": 11.53,
+  "Ligue 1": 13.84,
+  "Premier League": 13.83,
+  "Serie A": 12.96
+ },
+ "possession_corr_xg_for": 0.691,
+ "ppda_corr_xg_against": 0.364,
+ "setpiece_xg_share": 0.188,
+ "counter_xg_share": 0.065,
+ "most_pressing_team": {
+  "team": "Celta Vigo",
+  "league": "La Liga",
+  "ppda": 9.532338308457712
+ },
+ "least_pressing_team": {
+  "team": "Angers",
+  "league": "Ligue 1",
+  "ppda": 17.626699629171817
+ },
+ "missing_shots": {
+  "key_pass_player": 0.2864,
+  "defenders_in_cone": 0.0093,
+  "opponents_within_5m": 0.0093,
+  "gk_off_line_m": 0.0102,
+  "referee": 0.0304,
+  "end_z": 0.3069
+ },
+ "missing_matches": {
+  "home_manager": 0.0198,
+  "away_manager": 0.0185,
+  "referee": 0.0323,
+  "b365_h": 0.0007,
+  "b365_d": 0.0007,
+  "b365_a": 0.0007,
+  "fd_referee": 0.7495,
+  "b365_p_home": 0.0007,
+  "b365_p_draw": 0.0007,
+  "b365_p_away": 0.0007
+ }
+}

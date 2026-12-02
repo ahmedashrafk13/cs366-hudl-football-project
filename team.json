@@ -1,0 +1,31 @@
+{
+  "group": "[Group name]",
+  "members": [
+    "Ahmed Ashraf (532687)",
+    "Muhammad Abdullah",
+    "Zaid Abassi"
+  ],
+  "owners": {
+    "1": "Ahmed Ashraf",
+    "2": "Muhammad Abdullah",
+    "3": "Zaid Abassi",
+    "4": "Ahmed (V13, V16), Muhammad (V14), Zaid (V15)"
+  },
+  "contribution": [
+    [
+      "Ahmed Ashraf",
+      "Dashboard 1 (V1-V4); V13 better-side bars, V16 style map",
+      "Data pipeline: download, cleaning, joins, Elo, geocoding"
+    ],
+    [
+      "Muhammad Abdullah",
+      "Dashboard 2 (V5-V8); V14 Elo box plots",
+      "EDA figures, Task 2 slides, demo script"
+    ],
+    [
+      "Zaid Abassi",
+      "Dashboard 3 (V9-V12); V15 market scatter",
+      "VGTC report write-up, final slides"
+    ]
+  ]
+}

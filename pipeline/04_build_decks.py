@@ -1,0 +1,335 @@
+"""
+Builds the two PowerPoint deliverables:
+  deliverables/Task2_Dataset_EDA_BeyondTheScoreline.pptx   (Task 2: submitted, no live talk, so every slide is self-explanatory)
+  deliverables/Final_Presentation_BeyondTheScoreline.pptx  (Task 3: 10-minute talk + demo, speaker notes on every slide)
+Every number comes from data/clean/eda_stats.json, insight_stats.json or cleaning_log.json.
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from deck_common import (DSH, EDA, INK, L, M, MUTED, OUT, OWN, PANEL, RULE, S, TEAM, ACCENT, Deck, Inches, X, n, pct)  # noqa: E402
+from pptx.dml.color import RGBColor  # noqa: E402
+
+BLUE = RGBColor(0x00, 0x72, 0xB2)
+NAMES = [m.split(" (")[0] for m in M]
+LEI = X["V5_leicester"]
+TOU = next(t for t in X["V5_bottom"] if t["team"] == "Toulouse")
+V10 = X["V10_all"]
+V13 = X["V13"]
+HA = X["V11_league_home_adv"]
+P4 = X["V4_profiles"]
+exp_side = round(X["V7_n_players"] * 0.025, 1)
+champ = {c["league"]: c for c in S["champions"]}
+gpm = S["goals_per_match_by_league"]
+xpm = S["xg_per_match_by_league"]
+
+
+def f1(x):
+    return f"{x:.1f}"
+
+
+OBJECTIVES = [
+    ("O1  Locate + Discover", "where high-quality chances occur on the pitch and which chance types (assist x body part) convert, by league.",
+     "Coaches, set-piece and performance analysts", "V1-V4"),
+    ("O2  Identify + Compare", "teams and players whose results are outliers against their expected goals / points: skill or luck?",
+     "Recruitment scouts, club analysts, journalists", "V5-V8"),
+    ("O3  Discover trends", "how the match minute, the score (game state) and the venue change shot volume and shot quality.",
+     "Coaching staff (in-game management), analysts", "V9-V12"),
+    ("O4  Identify correlations", "between chance quality and results, pre-match strength (Elo), betting-market odds and playing style.",
+     "Analysts, data journalists, club strategy staff", "V13-V16"),
+]
+DATASETS = [
+    ["Dataset", "Provider", "Grain", "Size used", "Role in the project"],
+    ["Events (MAIN, shots extracted)", "StatsBomb Open Data via hudl/open-data", "1 row / on-ball event",
+     f"{n(L['raw_events_total'])} events -> {n(S['n_shots'])} shots", "Shot location, xG, body part, pattern, freeze frame"],
+    ["Matches", "StatsBomb (hudl/open-data)", "1 row / match", f"{n(L['matches_raw'])} matches", "Date, week, score, stadium, referee, managers"],
+    ["Lineups", "StatsBomb (hudl/open-data)", "player x match", f"{n(L['lineup_player_team_rows'])} player-team rows", "Minutes played, positions, nationality"],
+    ["Results + closing odds", "football-data.co.uk", "1 row / match", f"{n(L['fd_matches'])} (2015/16) + 5 prior seasons", "Market win probabilities"],
+    ["Elo ratings (derived)", "Our computation from football-data", "club x match", f"{L['elo_E0_clubs_rated'] + L['elo_SP1_clubs_rated'] + L['elo_I1_clubs_rated'] + L['elo_F1_clubs_rated']} clubs, 2010-2016", "Pre-match team strength"],
+    ["Stadium coordinates", "OpenStreetMap Nominatim", "1 row / stadium", "77 stadiums", "Home-advantage map"],
+]
+ABSTRACTION = [
+    ["Attribute", "Data type", "Ordering direction / range"],
+    ["shot_id, match_id", "Categorical (key)", "None (identifier)"],
+    ["league > team > player", "Categorical, hierarchical", f"None (4 / 80 / {n(S['n_players'])} levels)"],
+    ["venue (Home / Away)", "Categorical, binary", "None"],
+    ["match_date, matchweek", "Ordinal temporal", "Sequential (Aug 2015 - May 2016, weeks 1-38)"],
+    ["minute, minute_bin, period", "Ordinal temporal", "Sequential; stoppage time kept as own bins"],
+    ["x, y (pitch coordinates)", "Quantitative spatial", "Sequential (0-120 x 0-80 yards)"],
+    ["distance_m, angle_deg", "Quantitative (ratio)", "Sequential (0 m / 0 deg = worst)"],
+    ["xg (expected goals)", "Quantitative (ratio)", "Sequential, bounded 0-1"],
+    ["is_goal, on_target", "Categorical, binary", "None"],
+    ["outcome, body_part, technique, shot_type, play_pattern, assist_type", "Categorical", "None (6, 4, 7, 4, 9, 7 levels)"],
+    ["game_state", "Ordinal", "Trailing < Level < Leading"],
+    ["goal_diff_before", "Quantitative (interval)", "Diverging around 0"],
+    ["defenders_in_cone", "Quantitative (count)", "Sequential (0-11)"],
+    ["team_elo, opponent_elo", "Quantitative (interval)", "Sequential"],
+    ["team_pre_match_win_prob", "Quantitative (ratio)", "Sequential, 0-1"],
+]
+
+# ============================================================================ TASK 2 DECK
+d = Deck("CS 366 Data Visualization  |  Project Task 2: Dataset Selection and EDA  |  Beyond the Scoreline")
+d.title_slide("Beyond the Scoreline: Chance Quality, Luck\nand Style in Europe's Top Four Leagues, 2015/16",
+              "Project Task 2: Dataset selection, pre-processing and exploratory data analysis",
+              [f"Group: {TEAM['group']}", "Members: " + ",  ".join(M), "CS 366 Data Visualization, Fall 2026"])
+
+s = d.new("Domain situation: who needs this and what will they decide?", "Domain")
+d.bullets(s, [
+    ("Domain.", "Professional football (soccer) performance analysis. Clubs, scouts and media now judge teams and players by expected goals "
+                "(xG): the probability that a shot of that type, from that spot, becomes a goal, estimated from hundreds of thousands of past shots."),
+    ("Stakeholders (domain experts).", "Club performance analysts and coaching staff, recruitment scouts, set-piece coaches, and football-data "
+                                       "journalists. All of them need to separate repeatable quality from luck."),
+    ("Decisions supported.", "Which chances to create and which to stop conceding; which players to sign (clinical finisher or hot streak?); "
+                             "whether a league position is deserved; how to manage a game when leading or trailing."),
+    ("Why this season.", f"2015/16 is the only season with complete StatsBomb event data for four top leagues ({n(S['n_matches'])} matches). "
+                         f"It also holds the most famous anomaly in modern football: Leicester City won the Premier League at 5000-1 odds."),
+])
+
+s = d.new("Six datasets, one model: what we combined", "Data sources")
+d.table(s, DATASETS, Inches(0.6), Inches(1.6), Inches(12.1),
+        [Inches(2.4), Inches(2.6), Inches(1.7), Inches(2.6), Inches(2.8)], size=11, row_h=Inches(0.55))
+d._text(s, Inches(0.6), Inches(5.75), Inches(12.1), Inches(1.2), [
+    [("Joins.  ", {"bold": True, "size": 13}),
+     (f"StatsBomb matches <-> football-data on (league, date, home score, away score); the 80 club names that differ between the two sources "
+      f"(e.g. 'Atletico Madrid' vs 'Ath Madrid') were learned from agreeing results, a one-to-one mapping. All {n(L['fd_join_matched'])} matches joined, "
+      f"with 0 score disagreements and 0 date shifts. Events, lineups and shots join on match_id; stadium coordinates on the cleaned stadium name.",
+      {"size": 13})]])
+
+s = d.new(f"Main dataset: {n(S['n_shots'])} shots x {L['final_columns']['shots']} attributes", "Dataset description")
+d.stat(s, Inches(0.6), Inches(1.6), Inches(2.9), n(S["n_shots"]), "shots (rows, after cleaning)")
+d.stat(s, Inches(3.7), Inches(1.6), Inches(2.9), str(L["final_columns"]["shots"]), "attributes per shot")
+d.stat(s, Inches(6.8), Inches(1.6), Inches(2.9), n(S["n_goals_shots"]), "goals scored from shots", color=ACCENT)
+d.stat(s, Inches(9.9), Inches(1.6), Inches(2.8), f1(S["total_xg"]), "total expected goals (xG)", color=BLUE)
+d.bullets(s, [
+    ("Source.", "StatsBomb Open Data (github.com/hudl/open-data, StatsBomb is now part of Hudl), free for research and education. "
+                "Downloaded 1 Dec 2026: 1,517 event files and 1,517 lineup files (JSON, 439 MB compressed)."),
+    ("Type.", "Table of items (shots) with spatial (pitch x, y), temporal (minute, matchweek), categorical and quantitative attributes; "
+              "plus derived network-like links (key pass -> shot) and a nested freeze frame (positions of all players at the moment of the shot)."),
+    ("Supporting tables.", f"matches ({L['final_rows']['matches']} rows x {L['final_columns']['matches']}), team-matches "
+                           f"({n(L['final_rows']['team_matches'])} x {L['final_columns']['team_matches']}), game states ({n(L['final_rows']['game_states'])}), "
+                           f"players ({n(L['final_rows']['players'])} x {L['final_columns']['players']})."),
+    ("Scope.", "Premier League, La Liga and Serie A (380 matches each) and Ligue 1 (377: StatsBomb omits 3). 80 clubs, 2015/16."),
+], y=Inches(3.05), h=Inches(3.9), size=14)
+
+s = d.new("Data abstraction: attribute types and ordering direction", "What")
+d.table(s, ABSTRACTION, Inches(0.6), Inches(1.55), Inches(12.1), [Inches(4.6), Inches(3.1), Inches(4.4)], size=10.5, row_h=Inches(0.33))
+
+s = d.new("Why this data is complex", "Complexity")
+d.bullets(s, [
+    ("Nested, semi-structured JSON.", f"{n(L['raw_events_total'])} events of {L['raw_event_types']} types, each with type-specific sub-objects "
+                                      "(pass, shot, duel...), related-event links and a freeze frame of up to 22 player positions per shot."),
+    ("Mixed types and units.", "Pitch coordinates in yards on a 120 x 80 grid with the y axis pointing down; times as clock strings that restart "
+                               "at 45:00; minutes, metres, probabilities and decimal odds in the same model."),
+    ("Inconsistent categories across sources.", "Club names differ between StatsBomb and football-data; stadium names carry tabs, doubled "
+                                                "apostrophes and today's sponsor names (e.g. 'Swansea.com Stadium' for the 2015/16 Liberty Stadium)."),
+    ("Missing values.", f"{L['shots_no_freeze_frame']} shots without a freeze frame (all penalties); {L['missing_referee']} matches without a referee; "
+                        f"{L['missing_manager']} missing managers; {L['stadium_filled_from_home_team_mode']} matches without a stadium."),
+    ("Derived quantities do not exist in the raw data.", "Score at the moment of each shot, minutes spent leading/level/trailing, minutes played, "
+                                                         "expected points, PPDA, Elo and market probabilities all had to be computed."),
+    ("Selection and survivorship effects.", "Better teams lead more often; players who finish badly lose minutes. Both bias naive comparisons."),
+], size=14)
+
+s = d.new("Pre-processing pipeline (Python, fully reproducible)", "Cleaning")
+d.bullets(s, [
+    ("1  Acquire.", "Download 3,034 JSON files (0 failures), store gzip-compressed; football-data CSVs for 2010/11-2015/16; geocode stadiums."),
+    ("2  Flatten.", "Parse every event in parallel; extract shots with 40+ fields, key-pass (assist) type, defenders between ball and goal, keeper position."),
+    ("3  Standardise.", "Yards -> metres; shot angle from the posts; 4 body-part groups; 7 assist types; stoppage time kept as '45+ 1H' and '90+' "
+                        "bins (it would otherwise merge with minutes 45-49 of the second half); names trimmed and Unicode-normalised."),
+    ("4  Validate.", f"Rebuilt every score from goals and own goals: 0 of {n(S['n_matches'])} matches disagree with the official result. "
+                     f"0 duplicate shot IDs; 0 shots with missing xG; 0 shooters without lineup minutes."),
+    ("5  Join + derive.", "Name mapping learned from results; Pinnacle closing odds with the bookmaker margin removed (Bet365 fallback); Elo "
+                          "(K = 20, home advantage 60) over 6 seasons; expected points by exact Poisson-binomial simulation of every shot's xG."),
+    ("6  Missing + outliers.", f"Missing stadiums filled with the home club's usual ground; {L['shots_own_half']} shots from the shooter's own half "
+                               "kept but flagged (real events); per-match PPDA outliers neutralised by computing PPDA from season sums."),
+], size=13.5)
+
+s = d.new("Missing values and outliers: what we found and what we did", "Cleaning")
+d.image(s, EDA / "F8_missing_values.png", Inches(0.6), Inches(1.6), w=Inches(5.9), h=Inches(4.6))
+d.image(s, EDA / "F7_outliers.png", Inches(6.7), Inches(1.6), w=Inches(6.0), h=Inches(2.6))
+d._text(s, Inches(6.7), Inches(4.35), Inches(6.0), Inches(2.6), [
+    [("Kept, explained.  ", {"bold": True, "size": 12}),
+     ("Key-pass fields are empty for unassisted shots (by definition, not an error); freeze-frame fields are empty only for penalties; "
+      "end_z (shot height) is only recorded for shots on or near goal.", {"size": 12})],
+    [("Outliers.  ", {"bold": True, "size": 12}),
+     ("Single-match PPDA reaches 100+ when a team makes almost no high tackles; we never average per-match ratios and instead divide season "
+      "sums. Shots from 30 m+ are rare but real, so they stay in the data with a 'long range' zone label.", {"size": 12})]])
+
+s = d.new("EDA 1: where shots are taken and where they go in", "Patterns")
+d.image(s, EDA / "F1_shot_density_conversion.png", Inches(0.6), Inches(1.55), w=Inches(12.1), h=Inches(4.3))
+z = X["V1_zone"]
+d._text(s, Inches(0.6), Inches(6.0), Inches(12.1), Inches(1.0), [
+    [("Pattern.  ", {"bold": True, "size": 13}),
+     (f"Shots cluster on the edge of the box, but goals come from close in: six-yard-box shots convert {pct(z['Six-yard box']['conv'])}, "
+      f"central-box shots {pct(z['Central box']['conv'])}, edge/outside-box shots {pct(z['Edge / outside box']['conv'], 1)}. "
+      f"{pct(X['V1_share_shots_outside_box'])} of non-penalty shots come from outside the box but only {pct(X['V1_share_goals_outside_box'])} of goals.",
+      {"size": 13})]])
+
+s = d.new("EDA 2: the xG model is trustworthy on this data", "Distribution")
+d.image(s, EDA / "F2_xg_distribution_calibration.png", Inches(0.6), Inches(1.55), w=Inches(12.1), h=Inches(4.4))
+d._text(s, Inches(0.6), Inches(6.05), Inches(12.1), Inches(0.9), [
+    [("Distribution.  ", {"bold": True, "size": 13}),
+     (f"xG is heavily right-skewed: median {S['median_xg']:.3f}, {pct(S['share_shots_xg_below_005'])} of shots are below 0.05. Grouped into bands, "
+      f"the actual goal rate tracks predicted xG closely (Brier score {S['brier_xg']:.3f} vs {S['brier_constant']:.3f} for a constant guess), so we "
+      f"can use xG as the yardstick for luck.", {"size": 13})]])
+
+s = d.new("EDA 3: how the four leagues differ", "Comparison")
+d.image(s, EDA / "F3_goals_xg_by_league.png", Inches(0.6), Inches(1.6), w=Inches(6.3), h=Inches(3.6))
+d.bullets(s, [
+    ("Goals vs xG.", f"Every league scored more than its xG ({', '.join(f'{k} {gpm[k]:.2f} vs {xpm[k]:.2f}' for k in gpm)}), "
+                     "partly because xG excludes own goals and rebounds."),
+    ("Shot profile.", f"Serie A takes the fewest shots inside the box ({pct(P4['Serie A']['inside'])} vs {pct(P4['La Liga']['inside'])} in La Liga) "
+                      f"and the most under pressure ({pct(P4['Serie A']['pressure'])})."),
+    ("Home advantage.", f"Home teams win {pct(S['home_win_share'])} of matches, draw {pct(S['draw_share'])}, lose {pct(S['away_win_share'])}; "
+                        f"strongest in La Liga (+{HA['La Liga']:.2f} points per match), weakest in the Premier League (+{HA['Premier League']:.2f})."),
+], x=Inches(7.1), y=Inches(1.6), w=Inches(5.6), h=Inches(5.2), size=13)
+
+s = d.new("EDA 4: trends in time and score", "Trends")
+d.image(s, EDA / "F4_timing.png", Inches(0.6), Inches(1.5), w=Inches(12.1), h=Inches(3.0))
+d.image(s, EDA / "F9_game_state.png", Inches(0.6), Inches(4.55), w=Inches(6.6), h=Inches(2.35))
+d._text(s, Inches(7.4), Inches(4.6), Inches(5.3), Inches(2.4), [
+    [("Trend.  ", {"bold": True, "size": 12}),
+     (f"{pct(S['share_goals_after_75'])} of goals come after minute 75. The 80-84 window is the most productive of the match.", {"size": 12})],
+    [("Game state.  ", {"bold": True, "size": 12}),
+     (f"Trailing teams shoot more ({V10['Trailing']['shots90']:.1f} vs {V10['Leading']['shots90']:.1f} shots per 90) but from worse spots "
+      f"({V10['Trailing']['xg_per_shot']:.3f} vs {V10['Leading']['xg_per_shot']:.3f} xG per shot): leaders counter into open space.", {"size": 12})]])
+
+s = d.new("EDA 5: the anomaly: points vs expected points", "Anomalies")
+d.image(s, EDA / "F5_points_vs_xpts.png", Inches(0.6), Inches(1.5), w=Inches(6.6), h=Inches(5.3))
+d.bullets(s, [
+    ("Strong relationship.", f"Team points and expected points correlate at r = {S['corr_points_xpts_team']:.2f}; the average club finished "
+                             f"{S['mae_pts_vs_xpts']:.1f} points from its expected total."),
+    ("Leicester City.", f"Champions with {LEI['points']:.0f} points but only {LEI['xpts']:.1f} expected ({LEI['gap']:+.1f}), the 4th-best total in England."),
+    ("Toulouse.", f"{TOU['points']:.0f} points from {TOU['xpts']:.1f} expected ({TOU['gap']:+.1f}): 3rd by chance quality, {TOU['rank']:.0f}th in the table."),
+    ("Champions.", "PSG, Barcelona and Juventus topped both tables; Leicester is the only champion that was not the best side by xG."),
+], x=Inches(7.4), y=Inches(1.6), w=Inches(5.3), h=Inches(5.3), size=13)
+
+s = d.new("EDA 6: relationships between team attributes", "Relationships")
+d.image(s, EDA / "F6_correlation_matrix.png", Inches(0.6), Inches(1.5), w=Inches(6.2), h=Inches(5.0))
+d.image(s, EDA / "F10_market_vs_xg.png", Inches(7.0), Inches(1.5), w=Inches(5.7), h=Inches(4.4))
+d._text(s, Inches(7.0), Inches(6.0), Inches(5.7), Inches(1.0), [
+    [("Relationships.  ", {"bold": True, "size": 12}),
+     (f"Pre-season Elo already predicts final points (r = {S['corr_points_elo_preseason']:.2f}). Pre-match market odds and post-match xG agree "
+      f"only moderately (r = {S['corr_market_vs_xg_home']:.2f}): matches are noisy.", {"size": 12})]])
+
+s = d.new("Summary of the EDA", "Findings")
+d.bullets(s, [
+    ("Patterns.", f"Goals come from central, close-range chances; through balls convert {pct(X['V3_throughball_ground_conv'])} on the ground, headers "
+                  f"{pct(X['V3_header_conv'])}. Direct set pieces produce {pct(S['setpiece_xg_share'])} of xG, counters {pct(S['counter_xg_share'])}."),
+    ("Anomalies.", f"Leicester ({LEI['gap']:+.1f} points vs expected), Atletico Madrid and Real Madrid (+15 to +16); Toulouse ({TOU['gap']:+.1f}). "
+                   f"{X['V7_over']} of {X['V7_n_players']} regular shooters finish significantly above xG, where chance alone would give about {exp_side}."),
+    ("Trends.", f"Shot volume and goals rise after half-time; {pct(S['share_goals_after_75'])} of goals after minute 75; scoring drifts up through the season."),
+    ("Relationships.", f"The side with more xG wins {pct(S['xg_better_side_wins'])} of matches; points vs xPts r = {S['corr_points_xpts_team']:.2f}; "
+                       f"possession vs points r = {X['V16_poss_pts_corr']:.2f}; pressing (low PPDA) goes with possession (r = {X['V16_press_poss_corr']:.2f})."),
+], size=15)
+
+s = d.new("Task abstraction: four objectives for the dashboards", "Why")
+rows = [["Objective {action, target}", "Description", "Stakeholders", "Planned views"]] + [[a, b, c, e] for a, b, c, e in OBJECTIVES]
+d.table(s, rows, Inches(0.6), Inches(1.6), Inches(12.1), [Inches(2.4), Inches(5.6), Inches(2.6), Inches(1.5)], size=12, row_h=Inches(0.85))
+d._text(s, Inches(0.6), Inches(6.05), Inches(12.1), Inches(0.9),
+        "Each objective becomes one dashboard of four linked views (one owner each). Shared controls: league, matchweek range, venue, penalties.",
+        size=13, color=MUTED)
+
+s = d.new("Next steps", "Plan")
+d.bullets(s, [
+    ("Dashboards.", "Four Tableau dashboards, 16 visualizations, built directly from the cleaned tables; parameters, filter and highlight "
+                    "actions, a parameter action (click a team -> season race), drill-down League > Team > Player."),
+    ("Idioms planned.", "Pitch heat map on a drawn pitch, calibration plot, highlight table, Cleveland dot plot, dumbbell, quadrant scatter, "
+                        "standardised funnel (z-score) plot, cumulative race, small-multiple lines, symbol map, 100% bars, box plots, style map."),
+    ("Team split.", " | ".join(f"{a}: {b}" for a, b, _ in TEAM["contribution"])),
+], size=15)
+d.save(OUT / "Task2_Dataset_EDA_BeyondTheScoreline.pptx")
+
+# ============================================================================ FINAL PRESENTATION
+f = Deck("CS 366 Data Visualization  |  Final Presentation  |  Beyond the Scoreline")
+s = f.title_slide("Beyond the Scoreline", "Chance quality, luck and style in Europe's top four leagues, 2015/16",
+                  [f"Group: {TEAM['group']}", "Members: " + ",  ".join(M), "CS 366 Data Visualization, Fall 2026"])
+f.note(s, "0:00-0:20. Introduce the group and the question: a league table only counts goals; we look at the chances behind them.")
+
+s = f.new("Dataset and its complexity", "1  Data")
+f.stat(s, Inches(0.6), Inches(1.6), Inches(2.9), n(L["raw_events_total"]), "raw on-ball events (JSON)")
+f.stat(s, Inches(3.7), Inches(1.6), Inches(2.9), n(S["n_shots"]), "shots in the main table")
+f.stat(s, Inches(6.8), Inches(1.6), Inches(2.9), n(S["n_matches"]), "matches, 4 leagues, 80 clubs")
+f.stat(s, Inches(9.9), Inches(1.6), Inches(2.8), "6", "datasets joined", color=ACCENT)
+f.bullets(s, [
+    ("Main data.", "StatsBomb Open Data (hudl/open-data): events, matches and lineups, 2015/16 Premier League, La Liga, Serie A, Ligue 1."),
+    ("Joined with.", "football-data.co.uk closing odds (market probabilities), our own Elo ratings from 6 seasons of results, OpenStreetMap stadium coordinates."),
+    ("Complexity.", "Nested JSON with 33 event types; yards with a downward y axis; club and stadium names that differ across sources; "
+                    "game state, minutes played, expected points, PPDA and Elo all derived. Every score rebuilt and checked: 0 mismatches."),
+], y=Inches(3.1), h=Inches(3.8), size=14)
+f.note(s, "0:20-1:20. Emphasise what was hard: nested events, name matching across sources, stoppage time, computing the score at every shot.")
+
+s = f.new("Objectives (task abstraction)", "2  Why")
+rows = [["Objective {action, target}", "Description", "Stakeholders", "Views"]] + [[a, b, c, e] for a, b, c, e in OBJECTIVES]
+f.table(s, rows, Inches(0.6), Inches(1.6), Inches(12.1), [Inches(2.4), Inches(5.6), Inches(2.6), Inches(1.5)], size=12, row_h=Inches(0.9))
+f.note(s, "1:20-2:00. One dashboard per objective. Stakeholders are domain experts: analysts, scouts, coaches, journalists.")
+
+PAGES = [
+    ("1_Where_Goals_Come_From", "Dashboard 1: where do goals come from?", OWN["1"], [
+        f"Close and central wins: six-yard-box shots convert {pct(X['V1_zone']['Six-yard box']['conv'])}, edge-of-box shots {pct(X['V1_zone']['Edge / outside box']['conv'], 1)} (V1).",
+        f"xG is well calibrated, so it is a fair yardstick (V2).",
+        f"Through balls on the ground convert {pct(X['V3_throughball_ground_conv'])}; crossed headers only {pct(X['V3_cross_header_conv'])} from {n(X['V3_cross_header_shots'])} attempts (V3).",
+        f"Serie A shoots from further out and under more pressure ({pct(P4['Serie A']['pressure'])}) than the other leagues (V4)."],
+     "Demo: switch Pitch metric to 'Goals minus xG per 100 shots'; click Through ball / Foot in V3 and watch V1 and V2 filter; hover a league in V4."),
+    ("2_Skill_or_Luck", "Dashboard 2: skill or luck?", OWN["2"], [
+        f"Leicester: {LEI['points']:.0f} points from {LEI['xpts']:.1f} expected ({LEI['gap']:+.1f}); Toulouse {TOU['gap']:+.1f} (V5).",
+        f"Barcelona create the most ({X['V6_best_attack'][0]['xgf_pm']:.2f} xG per match), Juventus concede the least ({X['V6_best_defence'][0]['xga_pm']:.2f}) (V6).",
+        f"{X['V7_over']} of {X['V7_n_players']} regular shooters beat xG beyond the luck band (about {exp_side} expected by chance): Bale, Ibrahimovic, Suarez (V7).",
+        f"Leicester's gap was already +{X['V8_leicester_gap_at_19']:.1f} at halfway and kept growing (V8)."],
+     "Demo: set Top N to 20 in V5; click Leicester City in V6: V8 switches to Leicester (parameter action) and V7 shows its players; click Vardy to search him."),
+    ("3_Time_Score_and_Venue", "Dashboard 3: time, score and venue", OWN["3"], [
+        f"Home teams earn {S['home_points_per_match']:.2f} points per match vs {S['away_points_per_match']:.2f} away; Sevilla +{X['V11_top'][0]['adv']:.2f}, Marseille {X['V11_negative'][0]['adv']:+.2f} (V11).",
+        f"{pct(X['V9_share_goals_last_15_incl_stoppage'])} of non-penalty goals come in the last 15 minutes plus stoppage time (V9).",
+        f"Trailing teams shoot more but leading teams create more xG per 90 ({V10['Leading']['xg90']:.2f} vs {V10['Trailing']['xg90']:.2f}) (V10).",
+        f"Ligue 1 scoring rose from {X['V12_first10_vs_last10']['Ligue 1']['first10']:.2f} to {X['V12_first10_vs_last10']['Ligue 1']['last10']:.2f} goals per match (V12)."],
+     "Demo: set Venue to Away and back; click Sevilla on the map: V9, V10 and V12 filter to Sevilla's matches."),
+    ("4_Strength_Markets_and_Style", "Dashboard 4: strength, markets and style", OWN["4"], [
+        f"The side with more xG wins only {pct(S['xg_better_side_wins'])}; with a 2+ xG margin it wins {pct(V13['2-99']['won'])} and loses {pct(V13['2-99']['lost'])} (V13).",
+        f"Pre-match Elo predicts chance share: median home xG share {pct(X['V14_bands']['-400']['median'])} at -400 to {pct(X['V14_bands']['400']['median'])} at +400 (V14).",
+        f"Market and xG agree only moderately (r = {X['V15_corr']:.2f}); heavy home favourites won {pct(X['V15_heavy_home_fav']['home_win'])} (V15).",
+        f"Possession tracks points (r = {X['V16_poss_pts_corr']:.2f}), yet Leicester won with {pct(X['V16_leicester']['poss'])} possession, 18th of 20 (V16)."],
+     "Demo: click the 'under 0.5 xG' band in V13 to filter V14/V15 to close games; hover La Liga in V16."),
+]
+for slug, title, owner, ins, demo in PAGES:
+    s = f.new(title, "3  Dashboards")
+    f.image(s, DSH / f"{slug}.png", Inches(0.6), Inches(1.55), w=Inches(7.9), h=Inches(4.3))
+    f.bullets(s, ins, x=Inches(8.7), y=Inches(1.55), w=Inches(4.05), h=Inches(5.0), size=12)
+    f._text(s, Inches(0.6), Inches(5.95), Inches(7.9), Inches(0.9), [[("Owner: ", {"bold": True, "size": 11}), (owner, {"size": 11})],
+                                                                    [("Live demo: ", {"bold": True, "size": 11}), (demo, {"size": 11, "color": MUTED})]])
+    f.note(s, "About 1:30 on this page. " + demo)
+
+s = f.new("Key insights: what the stakeholders should take away", "4  Insights")
+f.bullets(s, [
+    ("Pattern.", "Chance quality, not volume, wins: close central shots and through balls; long shots are mostly wasted possessions."),
+    ("Anomaly.", f"Leicester's title was real but over-performed by {LEI['gap']:.0f} points; Toulouse under-performed by {abs(TOU['gap']):.0f} and nearly went down. "
+                 "Cause: finishing and goalkeeping variance on a few hundred shots. Implication: do not buy or sack on one season's table."),
+    ("Relationship.", f"Strength (Elo) and possession explain chance share; the market agrees with xG only partly (r = {X['V15_corr']:.2f})."),
+    ("Trend.", "Matches open up late: more shots and goals after minute 75; trailing teams shoot more, leading teams counter better."),
+    ("Implication for recruitment.", f"Only {X['V7_over']} regular shooters were significantly above xG; most 'hot' finishers sit inside the luck band."),
+], size=15)
+f.note(s, "8:00-8:40. Tie each insight to the dashboard view that proves it.")
+
+s = f.new("Design decisions (What-Why-How)", "Design")
+f.bullets(s, [
+    ("Position first.", "The most important attribute is always on a common position scale (xG margin, points, conversion); colour is secondary."),
+    ("Right idiom for the key type.", "Lines only for ordered keys (minute, matchweek, game state); bars, dots and dumbbells for categories."),
+    ("Colour.", "League = Okabe-Ito categorical palette checked for colour-blindness (min CIELAB distance 17 under three simulations); "
+                "sequential orange/blue for magnitudes; diverging orange-blue centred at 0 for home advantage."),
+    ("Interaction.", "4 shared parameters on every page, 9 dashboard actions (filter, highlight, parameter, URL), tooltips on every mark, drill-down hierarchy."),
+], size=15)
+f.note(s, "8:40-9:10. Mention expressiveness and effectiveness principles from the course.")
+
+s = f.new("Reflection: what we learned", "5  Reflection")
+f.bullets(s, [
+    "Most of the work was data work: event JSON had to be flattened, re-scored and validated before any chart was honest.",
+    "One season of results is noisy: expected values (xG, xPts) are a better basis for decisions than the table alone.",
+    "Exposure matters: game-state rates are per 90 minutes in that state, otherwise leading teams look passive just because they lead less often.",
+    "Limitations: xG ignores finishing skill and goalkeeper quality; Elo ratings are per league; one season only. Next: add 360 freeze-frame data and more seasons.",
+], size=15)
+f.note(s, "9:10-9:40.")
+
+s = f.new("Who did what", "Team")
+rows = [["Member", "Visualizations (dashboard)", "Other work"]] + [list(r) for r in TEAM["contribution"]]
+f.table(s, rows, Inches(0.6), Inches(1.7), Inches(12.1), [Inches(3.0), Inches(4.8), Inches(4.3)], size=13, row_h=Inches(0.8))
+f.note(s, "9:40-10:00. Thank the audience.")
+f.save(OUT / "Final_Presentation_BeyondTheScoreline.pptx")

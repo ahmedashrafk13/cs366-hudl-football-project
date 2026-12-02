@@ -1,0 +1,769 @@
+"""
+Builds the Tableau workbook "Beyond_the_Scoreline.twbx" from the cleaned tables.
+
+  Start Here                        purpose, stakeholders, how to use, data sources, team
+  1 Where Goals Come From           Ahmed      V1-V4   (shots)
+  2 Skill or Luck                   Muhammad   V5-V8   (team matches, players)
+  3 Time, Score and Venue           Zaid       V9-V12  (shots, game states, team matches)
+  4 Strength, Markets and Style     all        V13-V16 (matches, team matches)
+
+Global parameters shared by every page: League, From/To matchweek, Venue, Penalties.
+Page parameters: pitch metric (D1), team + minimum shots + Top N (D2).
+"""
+import json
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).parent))
+from twb_builder import (Col, Dash, DataSource, F, Pane, Param, Sheet, filter_action, highlight_action, package,
+                         param_action, run, url_action, workbook_xml)
+
+ROOT = Path(__file__).resolve().parents[1]
+CLEAN = ROOT / "data" / "clean"
+TAB = CLEAN / "tableau"
+TAB.mkdir(exist_ok=True)
+OUTDIR = ROOT / "deliverables"
+OUTDIR.mkdir(exist_ok=True)
+ACTIVE = sys.argv[1] if len(sys.argv) > 1 else "Start Here"
+OUTNAME = sys.argv[2] if len(sys.argv) > 2 else "Beyond_the_Scoreline"
+TEAM = json.loads((ROOT / "team.json").read_text())
+OWN = TEAM["owners"]
+STATS = json.loads((CLEAN / "eda_stats.json").read_text()) if (CLEAN / "eda_stats.json").exists() else {}
+
+INK, MUTED, RED, BLUE = "#1f2a37", "#5f6b7a", "#b3262d", "#0072B2"
+LEAGUE_COLORS = {"Premier League": "#0072B2", "La Liga": "#D55E00", "Serie A": "#009E73", "Ligue 1": "#CC79A7"}
+LEAGUES = list(LEAGUE_COLORS)
+KIND_COLORS = {"Actual points": INK, "Expected points": "#E69F00"}
+OUTCOME_COLORS = {"xG winner won": BLUE, "Draw": "#b8c2cc", "xG winner lost": "#D55E00"}
+RESULT_COLORS = {"Home win": BLUE, "Draw": "#b8c2cc", "Away win": "#D55E00"}
+FIN_COLORS = {"Clinical (z > 1.96)": BLUE, "Within the luck band": "#b8c2cc", "Wasteful (z < -1.96)": "#D55E00"}
+STATE_COLORS = {"Trailing": "#D55E00", "Level": "#8a96a3", "Leading": BLUE}
+NL = "\n"
+
+# ---------------------------------------------------------------------------
+# Tableau copies of the clean tables
+# ---------------------------------------------------------------------------
+S = pd.read_csv(CLEAN / "shots.csv")
+S.to_csv(TAB / "shots.csv", index=False)
+TMdf = pd.read_csv(CLEAN / "team_matches.csv")
+TMdf.to_csv(TAB / "team_matches.csv", index=False)
+long = pd.concat([TMdf.assign(kind="Actual points", value=TMdf.points), TMdf.assign(kind="Expected points", value=TMdf.xpts)])
+long[["match_id", "league", "matchweek", "team", "venue", "kind", "value"]].to_csv(TAB / "points_long.csv", index=False)
+pd.read_csv(CLEAN / "matches.csv").to_csv(TAB / "matches.csv", index=False)
+pd.read_csv(CLEAN / "players.csv").to_csv(TAB / "players.csv", index=False)
+pd.read_csv(CLEAN / "game_states.csv").to_csv(TAB / "game_states.csv", index=False)
+TEAMS = sorted(TMdf.team.unique())
+
+CAP = {"xg": "xG", "npxg": "npxG", "xa": "xA", "xpts": "xPts", "ppda": "PPDA", "elo": "Elo", "id": "ID", "pct": "%",
+       "m": "(m)", "gk": "GK", "mkt": "market", "pin": "Pinnacle", "b365": "Bet365", "np": "non-penalty", "fd": "FD"}
+
+
+def caption(name):
+    words = name.split("_")
+    out = [CAP.get(w, w) for w in words]
+    s = " ".join(out)
+    return s[:1].upper() + s[1:]
+
+
+def read_cols(csv, str_cols=(), date_cols=()):
+    df = pd.read_csv(TAB / csv, nrows=8000, dtype={c: str for c in str_cols}, low_memory=False)
+    cols = []
+    for c in df.columns:
+        if c in date_cols:
+            dt = "date"
+        elif c in str_cols or not pd.api.types.is_numeric_dtype(df[c]) or pd.api.types.is_bool_dtype(df[c]):
+            dt = "string"
+        elif pd.api.types.is_integer_dtype(df[c]):
+            dt = "integer"
+        else:
+            dt = "real"
+        cols.append(Col(c, dt, role="dimension" if dt in ("string", "date") else "measure",
+                        type="nominal" if dt == "string" else ("ordinal" if dt == "date" else "quantitative"),
+                        caption=caption(c)))
+    return cols
+
+
+def dimify(ds, names, type_="ordinal"):
+    for n in names:
+        c = ds.cols[n]
+        c.role, c.type = "dimension", type_
+
+
+# ---------------------------------------------------------------------------
+# Parameters
+# ---------------------------------------------------------------------------
+P = {
+    "Parameter 1": Param("Parameter 1", "League", "string", "All", members=["All"] + LEAGUES),
+    "Parameter 2": Param("Parameter 2", "From matchweek", "integer", 1, rng=(1, 38, 1), fmt="*0"),
+    "Parameter 3": Param("Parameter 3", "To matchweek", "integer", 38, rng=(1, 38, 1), fmt="*0"),
+    "Parameter 4": Param("Parameter 4", "Venue", "string", "All", members=["All", "Home", "Away"]),
+    "Parameter 5": Param("Parameter 5", "Penalties", "string", "Exclude penalties", members=["Exclude penalties", "Include penalties"]),
+    "Parameter 6": Param("Parameter 6", "Pitch metric", "string", "Conversion rate",
+                         members=["Conversion rate", "Shots", "xG per shot", "Goals minus xG per 100 shots"]),
+    "Parameter 7": Param("Parameter 7", "Team (season race)", "string", "Leicester City", members=TEAMS),
+    "Parameter 8": Param("Parameter 8", "Minimum non-penalty shots", "integer", 30, rng=(10, 100, 5)),
+    "Parameter 9": Param("Parameter 9", "Top N teams", "integer", 12, rng=(5, 30, 1)),
+}
+PL_, PW1, PW2, PV, PP, PM, PT, PS, PN = (f"[Parameters].[Parameter {i}]" for i in range(1, 10))
+GLOBAL = ["Parameter 1", "Parameter 2", "Parameter 3", "Parameter 4", "Parameter 5"]
+LG = f'({PL_} = "All" OR [league] = {PL_})'
+MW = f"[matchweek] >= {PW1} AND [matchweek] <= {PW2}"
+VN = f'({PV} = "All" OR [venue] = {PV})'
+
+# ---------------------------------------------------------------------------
+# DS1 shots (MAIN)
+# ---------------------------------------------------------------------------
+sh_ds = DataSource("federated.shots", "Shots 2015/16 (StatsBomb events + lineups + Elo + market)", "shots.csv",
+                   read_cols("shots.csv", str_cols=["shot_id"], date_cols=["match_date"]),
+                   hierarchies={"Competition": ["league", "team", "player"]},
+                   images=[{"name": "Pitch (attacking half)", "file": "pitch_half_vertical.png", "x": "Bin Across", "y": "Bin Up",
+                            "left": 0, "right": 80, "top": 122, "bottom": 60}])
+dimify(sh_ds, ["match_id", "matchweek", "period", "minute", "player_id"])
+X = lambda c, d="none", t="nk": F(sh_ds.name, c, d, t)  # noqa: E731
+sh_ds.cols["xg"].fmt = "n0.00"
+sh_ds.add(
+    Col("Global Filter", "boolean", in_csv=False, caption="Global filter (parameters)",
+        formula=f'{LG} AND {MW} AND {VN} AND ({PP} = "Include penalties" OR [is_penalty] = 0)'),
+    Col("Global Filter No League", "boolean", in_csv=False, caption="Global filter without league",
+        formula=f'{MW} AND {VN} AND ({PP} = "Include penalties" OR [is_penalty] = 0)'),
+    Col("Bin Across", "real", "dimension", "quantitative", in_csv=False, caption="Pitch width (4-yard cell)",
+        formula="FLOOR([y] / 4) * 4 + 2"),
+    Col("Bin Up", "real", "dimension", "quantitative", in_csv=False, caption="Pitch length (4-yard cell)",
+        formula="FLOOR([x] / 4) * 4 + 2"),
+    Col("Shots", "integer", "measure", "quantitative", in_csv=False, fmt="*#,##0", formula="COUNT([shot_id])"),
+    Col("Goals", "integer", "measure", "quantitative", in_csv=False, fmt="*#,##0", formula="SUM([is_goal])"),
+    Col("xG", "real", "measure", "quantitative", in_csv=False, fmt="*#,##0.0", caption="xG (expected goals)", formula="SUM([xg])"),
+    Col("Conversion", "real", "measure", "quantitative", in_csv=False, fmt="p0.0%", caption="Conversion rate",
+        formula="SUM([is_goal]) / COUNT([shot_id])"),
+    Col("xG per Shot", "real", "measure", "quantitative", in_csv=False, fmt="*0.000", formula="AVG([xg])"),
+    Col("Goals minus xG", "real", "measure", "quantitative", in_csv=False, fmt="*+#,##0.0;-#,##0.0", formula="SUM([is_goal]) - SUM([xg])"),
+    Col("Pitch Metric", "real", "measure", "quantitative", in_csv=False, fmt="*#,##0.00", caption="Selected pitch metric",
+        formula=(f'CASE {PM} WHEN "Shots" THEN COUNT([shot_id]) WHEN "xG per shot" THEN AVG([xg]) '
+                 f'WHEN "Goals minus xG per 100 shots" THEN (SUM([is_goal]) - SUM([xg])) / COUNT([shot_id]) * 100 '
+                 f'ELSE SUM([is_goal]) / COUNT([shot_id]) END')),
+    Col("Calibration Diagonal", "real", "measure", "quantitative", in_csv=False, fmt="p0%", caption="Perfect calibration",
+        formula="AVG([xg])"),
+    Col("Mean xG", "real", "measure", "quantitative", in_csv=False, fmt="p0%", caption="Mean predicted xG", formula="AVG([xg])"),
+    Col("Goal Share", "real", "measure", "quantitative", in_csv=False, fmt="p0.0%", caption="Share of goals",
+        formula="SUM([is_goal]) / WINDOW_SUM(SUM([is_goal]))", table_calc="Columns"),
+    Col("xG Share", "real", "measure", "quantitative", in_csv=False, fmt="p0.0%", caption="Share of xG",
+        formula="SUM([xg]) / WINDOW_SUM(SUM([xg]))", table_calc="Columns"),
+    Col("Share Inside Box", "real", "measure", "quantitative", in_csv=False, fmt="p0%", caption="Shots inside the box",
+        formula="AVG([inside_box])"),
+    Col("Share Headers", "real", "measure", "quantitative", in_csv=False, fmt="p0%", caption="Headers",
+        formula='SUM(IF [foot_or_head] = "Header" THEN 1 ELSE 0 END) / COUNT([shot_id])'),
+    Col("Share Set Piece", "real", "measure", "quantitative", in_csv=False, fmt="p0%", caption="Direct from set pieces",
+        formula="AVG([is_set_piece])"),
+    Col("Share Counter", "real", "measure", "quantitative", in_csv=False, fmt="p0%", caption="From counter-attacks",
+        formula='SUM(IF [play_pattern] = "From Counter" THEN 1 ELSE 0 END) / COUNT([shot_id])'),
+    Col("Share First Time", "real", "measure", "quantitative", in_csv=False, fmt="p0%", caption="First-time shots",
+        formula="AVG([first_time])"),
+    Col("Share Under Pressure", "real", "measure", "quantitative", in_csv=False, fmt="p0%", caption="Under pressure",
+        formula="AVG([under_pressure])"),
+    Col("Mean Defenders in Cone", "real", "measure", "quantitative", in_csv=False, fmt="*0.0",
+        caption="Defenders between ball and goal (avg)", formula="AVG([defenders_in_cone])"),
+    Col("Body Group", "string", in_csv=False, caption="Body part group",
+        formula='IF [body_part] = "Head" THEN "Header" ELSEIF [body_part] = "Right Foot" OR [body_part] = "Left Foot" '
+                'THEN (IF [technique] = "Volley" OR [technique] = "Half Volley" OR [technique] = "Overhead Kick" OR [technique] = "Diving Header" '
+                'THEN "Foot, volley" ELSE "Foot, ground / normal" END) ELSE "Other body part" END'),
+    Col("Assist Label", "string", "measure", "nominal", in_csv=False, caption="Cell label",
+        formula='STR(ROUND(SUM([is_goal]) / COUNT([shot_id]) * 100, 1)) + "%  (" + STR(COUNT([shot_id])) + ")"'),
+)
+SH_PAL = [(X("league").inst, LEAGUE_COLORS)]
+sh_ds.palettes = list(SH_PAL)
+
+# ---------------------------------------------------------------------------
+# DS2 team matches
+# ---------------------------------------------------------------------------
+tm = DataSource("federated.teammatch", "Team-Match Table 2015/16 (StatsBomb + football-data odds + Elo + OSM stadiums)",
+                "team_matches.csv", read_cols("team_matches.csv", date_cols=["match_date"]),
+                hierarchies={"Competition": ["league", "team"]})
+dimify(tm, ["match_id", "matchweek", "match_no"])
+T = lambda c, d="none", t="nk": F(tm.name, c, d, t)  # noqa: E731
+tm.add(
+    Col("Global Filter", "boolean", in_csv=False, formula=f"{LG} AND {MW} AND {VN}"),
+    Col("Global Filter No Venue", "boolean", in_csv=False, formula=f"{LG} AND {MW}"),
+    Col("Team Filter", "boolean", in_csv=False, caption="Is the selected team", formula=f"[team] = {PT}"),
+    Col("Matches", "integer", "measure", "quantitative", in_csv=False, fmt="*0", formula="COUNT([match_id])"),
+    Col("Points", "integer", "measure", "quantitative", in_csv=False, fmt="*#,##0", formula="SUM([points])"),
+    Col("xPts", "real", "measure", "quantitative", in_csv=False, fmt="*#,##0.0", caption="Expected points", formula="SUM([xpts])"),
+    Col("xG For per Match", "real", "measure", "quantitative", in_csv=False, fmt="*0.00", caption="xG created per match",
+        formula="SUM([xg_for]) / COUNT([match_id])"),
+    Col("xG Against per Match", "real", "measure", "quantitative", in_csv=False, fmt="*0.00", caption="xG conceded per match",
+        formula="SUM([xg_against]) / COUNT([match_id])"),
+    Col("Points per Match", "real", "measure", "quantitative", in_csv=False, fmt="*0.00", formula="SUM([points]) / COUNT([match_id])"),
+    Col("Team PPDA", "real", "measure", "quantitative", in_csv=False, fmt="*0.0", caption="PPDA (lower = more pressing)",
+        formula="SUM([opp_passes_own_60]) / SUM([def_actions_high])"),
+    Col("Possession", "real", "measure", "quantitative", in_csv=False, fmt="p0%", caption="Possession (share of passes)",
+        formula="SUM([passes]) / (SUM([passes]) + SUM([opp_passes]))"),
+    Col("xG Diff per Match", "real", "measure", "quantitative", in_csv=False, fmt="*+0.00;-0.00", caption="xG difference per match",
+        formula="(SUM([xg_for]) - SUM([xg_against])) / COUNT([match_id])"),
+    Col("Goals For", "integer", "measure", "quantitative", in_csv=False, fmt="*#,##0", formula="SUM([goals_for])"),
+    Col("xG For", "real", "measure", "quantitative", in_csv=False, fmt="*#,##0.0", formula="SUM([xg_for])"),
+    Col("Pts minus xPts", "real", "measure", "quantitative", in_csv=False, fmt="*+0.0;-0.0", caption="Points minus expected points",
+        formula="SUM([points]) - SUM([xpts])"),
+    Col("Cum Points", "real", "measure", "quantitative", in_csv=False, fmt="*0", caption="Points (cumulative)", formula="SUM([cum_points])"),
+    Col("Cum xPts", "real", "measure", "quantitative", in_csv=False, fmt="*0.0", caption="Expected points (cumulative)", formula="SUM([cum_xpts])"),
+    Col("Cum Goals", "real", "measure", "quantitative", in_csv=False, fmt="*0", caption="Goals scored (cumulative)", formula="SUM([cum_goals_for])"),
+    Col("Cum xG", "real", "measure", "quantitative", in_csv=False, fmt="*0.0", caption="xG (cumulative)", formula="SUM([cum_xg_for])"),
+    Col("Home Lat", "real", "measure", "quantitative", in_csv=False, caption="Home stadium latitude",
+        semantic="[Geographical].[Latitude]", formula='{FIXED [team]: AVG(IF [venue] = "Home" THEN [lat] END)}'),
+    Col("Home Lon", "real", "measure", "quantitative", in_csv=False, caption="Home stadium longitude",
+        semantic="[Geographical].[Longitude]", formula='{FIXED [team]: AVG(IF [venue] = "Home" THEN [lon] END)}'),
+    Col("Home PPG", "real", "measure", "quantitative", in_csv=False, fmt="*0.00", caption="Points per home match",
+        formula='SUM(IF [venue] = "Home" THEN [points] END) / SUM(IF [venue] = "Home" THEN 1 END)'),
+    Col("Away PPG", "real", "measure", "quantitative", in_csv=False, fmt="*0.00", caption="Points per away match",
+        formula='SUM(IF [venue] = "Away" THEN [points] END) / SUM(IF [venue] = "Away" THEN 1 END)'),
+    Col("Home Advantage", "real", "measure", "quantitative", in_csv=False, fmt="*+0.00;-0.00",
+        caption="Home minus away points per match", formula="[Home PPG] - [Away PPG]"),
+    Col("Home xG Advantage", "real", "measure", "quantitative", in_csv=False, fmt="*+0.00;-0.00",
+        caption="Home minus away xG difference per match",
+        formula='SUM(IF [venue] = "Home" THEN [xg_for] - [xg_against] END) / SUM(IF [venue] = "Home" THEN 1 END) - '
+                'SUM(IF [venue] = "Away" THEN [xg_for] - [xg_against] END) / SUM(IF [venue] = "Away" THEN 1 END)'),
+    Col("Goals per Match", "real", "measure", "quantitative", in_csv=False, fmt="*0.00", caption="Goals per match",
+        formula="AVG([goals_for] + [goals_against])"),
+    Col("xG per Match", "real", "measure", "quantitative", in_csv=False, fmt="*0.00", caption="xG per match (both teams)",
+        formula="AVG([xg_for] + [xg_against])"),
+    Col("Matchweek Block", "string", "dimension", "ordinal", in_csv=False, caption="Matchweeks (4-week blocks)",
+        formula='RIGHT("0" + STR(INT(([matchweek] - 1) / 4) * 4 + 1), 2) + "-" + RIGHT("0" + STR(MIN(38, INT(([matchweek] - 1) / 4) * 4 + 4)), 2)'),
+)
+tm.palettes = [(T("league").inst, LEAGUE_COLORS)]
+
+# ---------------------------------------------------------------------------
+# DS3 points long (for the dumbbell)
+# ---------------------------------------------------------------------------
+pt = DataSource("federated.pointslong", "Points vs Expected Points (long form of the team-match table)", "points_long.csv",
+                read_cols("points_long.csv"))
+dimify(pt, ["match_id", "matchweek"])
+PTF = lambda c, d="none", t="nk": F(pt.name, c, d, t)  # noqa: E731
+pt.add(
+    Col("Global Filter", "boolean", in_csv=False, formula=f"{LG} AND {MW} AND {VN}"),
+    Col("Season Total", "real", "measure", "quantitative", in_csv=False, fmt="*0.0", caption="Season total", formula="SUM([value])"),
+    Col("Season Total Dot", "real", "measure", "quantitative", in_csv=False, fmt="*0.0", caption="Season total ", formula="SUM([value])"),
+    Col("Gap", "real", "measure", "quantitative", in_csv=False, fmt="*+0.0;-0.0", caption="Points minus expected points",
+        formula='SUM(IF [kind] = "Actual points" THEN [value] END) - SUM(IF [kind] = "Expected points" THEN [value] END)'),
+    Col("Gap Abs", "real", "measure", "quantitative", in_csv=False, fmt="*0.0", caption="Size of the gap",
+        formula='ABS(SUM(IF [kind] = "Actual points" THEN [value] END) - SUM(IF [kind] = "Expected points" THEN [value] END))'),
+    Col("Team Gap", "real", "measure", "quantitative", in_csv=False, fmt="*+0.0;-0.0", caption="Team gap (fixed per team)",
+        formula='{FIXED [team]: SUM(IF [kind] = "Actual points" THEN [value] END) - SUM(IF [kind] = "Expected points" THEN [value] END)}'),
+    Col("Gap Label", "string", "measure", "nominal", in_csv=False, caption="Gap label",
+        formula='IF MIN([kind]) = "Actual points" THEN (IF MIN([Team Gap]) >= 0 THEN "+" ELSE "" END) + STR(ROUND(MIN([Team Gap]), 1)) END'),
+)
+pt.palettes = [(PTF("kind").inst, KIND_COLORS)]
+
+# ---------------------------------------------------------------------------
+# DS4 players
+# ---------------------------------------------------------------------------
+pl = DataSource("federated.players", "Players 2015/16 (StatsBomb lineups + shots)", "players.csv", read_cols("players.csv"),
+                hierarchies={"Competition": ["league", "team", "player"]})
+dimify(pl, ["player_id", "main_position_id"])
+PLF = lambda c, d="none", t="nk": F(pl.name, c, d, t)  # noqa: E731
+pl.add(
+    Col("Global Filter", "boolean", in_csv=False, formula=f"{LG} AND [np_shots] >= {PS}"),
+    Col("Finishing Z", "real", "measure", "quantitative", in_csv=False, fmt="*+0.00;-0.00",
+        caption="Finishing z-score (goals above npxG / its standard deviation)",
+        formula="(SUM([np_goals]) - SUM([npxg])) / SQRT(SUM([var_npxg]))"),
+    Col("NP Shots", "integer", "measure", "quantitative", in_csv=False, fmt="*0", caption="Non-penalty shots", formula="SUM([np_shots])"),
+    Col("NP Goals", "integer", "measure", "quantitative", in_csv=False, fmt="*0", caption="Non-penalty goals", formula="SUM([np_goals])"),
+    Col("NPxG", "real", "measure", "quantitative", in_csv=False, fmt="*0.0", caption="Non-penalty xG", formula="SUM([npxg])"),
+    Col("Goals minus npxG", "real", "measure", "quantitative", in_csv=False, fmt="*+0.0;-0.0", formula="SUM([np_goals]) - SUM([npxg])"),
+    Col("Band Upper", "real", "measure", "quantitative", in_csv=False, fmt="*0.00", caption="+1.96 (95% luck band)", formula="MIN(1.96)"),
+    Col("Band Lower", "real", "measure", "quantitative", in_csv=False, fmt="*0.00", caption="-1.96 (95% luck band)", formula="MIN(-1.96)"),
+    Col("Finishing Class", "string", "measure", "nominal", in_csv=False, caption="Finishing verdict",
+        formula='IF [Finishing Z] > 1.96 THEN "Clinical (z > 1.96)" ELSEIF [Finishing Z] < -1.96 THEN "Wasteful (z < -1.96)" '
+                'ELSE "Within the luck band" END'),
+    Col("Sig Label", "string", "measure", "nominal", in_csv=False, caption="Label (significant players only)",
+        formula="IF ABS([Finishing Z]) > 1.96 THEN MIN([player]) END"),
+    Col("Minutes", "real", "measure", "quantitative", in_csv=False, fmt="*#,##0", formula="SUM([minutes])"),
+    Col("xA", "real", "measure", "quantitative", in_csv=False, fmt="*0.0", caption="Expected assists (xA)", formula="SUM([xa])"),
+)
+pl.palettes = [(PLF("Finishing Class", "usr", "nk").inst, FIN_COLORS)]
+
+# ---------------------------------------------------------------------------
+# DS5 game states
+# ---------------------------------------------------------------------------
+gs = DataSource("federated.gamestates", "Game-State Exposure (minutes leading / level / trailing, per team-match)", "game_states.csv",
+                read_cols("game_states.csv"), hierarchies={"Competition": ["league", "team"]})
+dimify(gs, ["match_id", "team_id", "matchweek"])
+G = lambda c, d="none", t="nk": F(gs.name, c, d, t)  # noqa: E731
+gs.add(
+    Col("Global Filter", "boolean", in_csv=False, formula=f"{LG} AND {MW} AND {VN}"),
+    Col("State Order", "integer", "measure", "quantitative", in_csv=False,
+        formula='IF [game_state] = "Trailing" THEN 1 ELSEIF [game_state] = "Level" THEN 2 ELSE 3 END'),
+    Col("xG per 90", "real", "measure", "quantitative", in_csv=False, fmt="*0.00", caption="xG per 90 minutes",
+        formula="SUM([xg]) / SUM([minutes]) * 90"),
+    Col("Shots per 90", "real", "measure", "quantitative", in_csv=False, fmt="*0.0", caption="Shots per 90 minutes",
+        formula="SUM([shots]) / SUM([minutes]) * 90"),
+    Col("xG per Shot GS", "real", "measure", "quantitative", in_csv=False, fmt="*0.000", caption="xG per shot",
+        formula="SUM([xg]) / SUM([shots])"),
+    Col("Level Share", "real", "measure", "quantitative", in_csv=False, fmt="p0%", caption="Share of time at level score",
+        formula='SUM(IF [game_state] = "Level" THEN [minutes] END) / SUM([minutes])'),
+)
+gs.palettes = [(G("league").inst, LEAGUE_COLORS)]
+
+# ---------------------------------------------------------------------------
+# DS6 matches
+# ---------------------------------------------------------------------------
+mt = DataSource("federated.matches", "Matches 2015/16 (StatsBomb + football-data.co.uk odds + own Elo + OSM)", "matches.csv",
+                read_cols("matches.csv", date_cols=["match_date", "fd_date"]))
+dimify(mt, ["match_id", "matchweek", "home_id", "away_id"])
+MF = lambda c, d="none", t="nk": F(mt.name, c, d, t)  # noqa: E731
+mt.add(
+    Col("Global Filter", "boolean", in_csv=False, formula=f"{LG} AND {MW}"),
+    Col("Margin Band", "string", in_csv=False, caption="xG margin (absolute)",
+        formula='IF ABS([home_xg] - [away_xg]) < 0.5 THEN "a. under 0.5 xG" ELSEIF ABS([home_xg] - [away_xg]) < 1.0 THEN "b. 0.5 - 1.0" '
+                'ELSEIF ABS([home_xg] - [away_xg]) < 1.5 THEN "c. 1.0 - 1.5" ELSEIF ABS([home_xg] - [away_xg]) < 2.0 THEN "d. 1.5 - 2.0" '
+                'ELSE "e. 2.0 or more" END'),
+    Col("xG Verdict", "string", in_csv=False, caption="Result for the side with more xG",
+        formula='IF [result] = "Draw" THEN "Draw" ELSEIF ([home_xg] > [away_xg]) = ([result] = "Home win") '
+                'THEN "xG winner won" ELSE "xG winner lost" END'),
+    Col("Verdict Share", "real", "measure", "quantitative", in_csv=False, fmt="p0%", caption="Share of matches",
+        formula="COUNT([match_id]) / MIN({FIXED [Margin Band]: COUNT([match_id])})"),
+    Col("Matches", "integer", "measure", "quantitative", in_csv=False, fmt="*0", formula="COUNT([match_id])"),
+    Col("Elo Band", "integer", "dimension", "ordinal", in_csv=False, caption="Pre-match Elo gap (home + 60 - away), 100-pt bands",
+        formula="MAX(-400, MIN(400, ROUND([elo_diff] / 100) * 100))"),
+    Col("Home xG Share", "real", "measure", "quantitative", in_csv=False, fmt="p0%", caption="Home share of the match xG",
+        formula="[home_xg] / ([home_xg] + [away_xg])"),
+    Col("Market Home", "real", "measure", "quantitative", in_csv=False, fmt="p0%", caption="Market P(home win), pre-match",
+        formula="[mkt_p_home]"),
+    Col("xG Home", "real", "measure", "quantitative", in_csv=False, fmt="p0%", caption="xG-model P(home win), post-match",
+        formula="[xg_p_home]"),
+)
+mt.palettes = [(MF("xG Verdict").inst, OUTCOME_COLORS), (MF("result").inst, RESULT_COLORS)]
+
+
+def tip(*items):
+    out = []
+    for it in items:
+        if isinstance(it, str):
+            out.append((it, None, False))
+        elif it[0] == "#":
+            out.append(("", it[1], True))
+        else:
+            out.append((it[0], it[1], False))
+    return out
+
+
+sheets: list[Sheet] = []
+
+
+def add(sh: Sheet):
+    sheets.append(sh)
+    return sh
+
+
+def kpi(name, ds, f, label, color=INK, filt=None, extra_filters=()):
+    src = ds.cols[f.col]
+    formula = src.formula if src.formula else f"SUM([{f.col}])"
+    cname = "KPI " + name
+    ds.add(Col(cname, "real", "measure", "quantitative", caption=label, formula=formula, fmt=src.fmt, in_csv=False))
+    return add(Sheet(name, ds, bool_filters=[filt, *extra_filters], kpi=F(ds.name, cname, "usr", "qk"), kpi_color=color))
+
+
+# ===========================================================================
+# D1 WHERE GOALS COME FROM (Ahmed)
+# ===========================================================================
+GF = X("Global Filter")
+SHOTS, GOALS, XG = X("Shots", "usr", "qk"), X("Goals", "usr", "qk"), X("xG", "usr", "qk")
+CONV, XPS, GMX = X("Conversion", "usr", "qk"), X("xG per Shot", "usr", "qk"), X("Goals minus xG", "usr", "qk")
+kpi("KPI Shots", sh_ds, SHOTS, "Shots", filt=GF)
+kpi("KPI Goals", sh_ds, GOALS, "Goals from shots", filt=GF)
+kpi("KPI xG", sh_ds, XG, "Expected goals (xG)", filt=GF)
+kpi("KPI Conversion", sh_ds, CONV, "Conversion rate", color=BLUE, filt=GF)
+kpi("KPI GmX", sh_ds, GMX, "Goals minus xG", color=RED, filt=GF)
+
+BA, BU, PMET = X("Bin Across", "none", "qk"), X("Bin Up", "none", "qk"), X("Pitch Metric", "usr", "qk")
+add(Sheet("V1 Shot Map", sh_ds, rows=BU.full, cols=BA.full,
+          title="V1  Where do shots become goals?",
+          subtitle="Attacking half, goal at the top; each square is a 4 x 4 yard cell with 10+ shots, coloured by {P:Parameter 6}. Click V3 to filter.",
+          bool_filters=[GF], measure_filters=[(SHOTS, 10, None)], no_grid=True,
+          axis_ranges=[(BA.full, "cols", 0, 80), (BU.full, "rows", 60, 122)],
+          hide_axes=[(BA.full, "cols"), (BU.full, "rows")],
+          palette_rules=[(PMET, "orange_10_0", "interpolated", None, False)],
+          panes=[Pane(mark="Square", color=PMET, opacity=0.88, mark_size=4.6,
+                      tooltip=[SHOTS, GOALS, XG, CONV, XPS, GMX],
+                      tooltip_runs=tip("Shots from this 4 x 4 yard cell", (NL + "Shots: ", SHOTS), (NL + "Goals: ", GOALS),
+                                       (NL + "Conversion: ", CONV), (NL + "xG per shot: ", XPS), (NL + "Goals minus xG: ", GMX)))]))
+
+RATE, DIAG, MXG = X("Conversion", "usr", "qk"), X("Calibration Diagonal", "usr", "qk"), X("Mean xG", "usr", "qk")
+add(Sheet("V2 xG Calibration", sh_ds, rows=f"({RATE.full} + {DIAG.full})", cols=MXG.full,
+          title="V2  Can we trust xG?",
+          subtitle="Each dot = shots grouped by predicted xG; dot on the grey diagonal = goals happen exactly as often as xG predicts. Size = shots.",
+          bool_filters=[GF], fold=[(DIAG.full, "rows")], hide_axes=[(DIAG.full, "rows")],
+          axis_ranges=[(MXG.full, "cols", 0, 1), (RATE.full, "rows", 0, 1), (DIAG.full, "rows", 0, 1)],
+          panes=[Pane(mark="Circle"),
+                 Pane(mark="Circle", pane_id=1, y_axis=RATE.full, lod=[X("xg_band")], size=SHOTS, mark_color=BLUE, opacity=0.85,
+                      tooltip=[SHOTS, GOALS],
+                      tooltip_runs=tip(("Predicted xG band ", X("xg_band")), (NL + "Shots: ", SHOTS),
+                                       (NL + "Mean predicted xG: ", MXG), (NL + "Actual goal rate: ", RATE), (NL + "Goals: ", GOALS))),
+                 Pane(mark="Line", pane_id=2, y_axis=DIAG.full, path=X("xg_band"), mark_color="#b8c2cc", mark_size=1.0,
+                      tooltip_runs=tip("Perfect calibration: goal rate = predicted xG"))]))
+
+BG, AST = X("Body Group", "usr", "nk"), X("assist_type")
+add(Sheet("V3 Chance Type Matrix", sh_ds, rows=AST.full, cols=X("Body Group").full,
+          title="V3  Which kinds of chances convert?",
+          subtitle="Label = conversion rate (shots). Colour = conversion rate. Other body parts (<1% of shots) hidden. Click a cell to filter V1 and V2.",
+          bool_filters=[GF], no_grid=True, sorts=[(AST, SHOTS, "DESC", "rows")],
+          cat_filters=[(X("Body Group"), ["Other body part"], True)],
+          header_widths=[(AST.full, 240)], palette_rules=[(CONV, "blue_10_0", "interpolated", None, False)],
+          panes=[Pane(mark="Square", color=CONV, text=[X("Assist Label", "usr", "nk")], labels=True,
+                      tooltip=[SHOTS, GOALS, XG, XPS, CONV],
+                      tooltip_runs=tip(("#", AST), (", ", X("Body Group")), (NL + "Shots: ", SHOTS), (NL + "Goals: ", GOALS),
+                                       (NL + "Conversion: ", CONV), (NL + "xG per shot: ", XPS), (NL + "xG total: ", XG)))]))
+
+SIB, SHD, SSP, SCO, SFT, SUP = (X(c, "usr", "qk") for c in ("Share Inside Box", "Share Headers", "Share Set Piece", "Share Counter",
+                                                            "Share First Time", "Share Under Pressure"))
+add(Sheet("V4 League Shot Profile", sh_ds, rows=f"[{sh_ds.name}].[:Measure Names]", cols=f"[{sh_ds.name}].[Multiple Values]",
+          title="V4  Do the four leagues shoot differently?",
+          subtitle="Cleveland dot plot: share of each league's shots with each trait (ignores the League control). Hover a league to highlight it.",
+          bool_filters=[X("Global Filter No League")], measure_values=[SIB, SFT, SUP, SHD, SSP, SCO],
+          panes=[Pane(mark="Circle", color=X("league"), mark_size=1.8, opacity=0.9,
+                      tooltip=[SHOTS, SIB, SHD, SSP, SCO, SFT, SUP],
+                      tooltip_runs=tip(("#", X("league")), (NL + "Shots: ", SHOTS), (NL + "Inside the box: ", SIB),
+                                       (NL + "Headers: ", SHD), (NL + "From set pieces: ", SSP), (NL + "From counters: ", SCO),
+                                       (NL + "First-time: ", SFT), (NL + "Under pressure: ", SUP)))]))
+
+# ===========================================================================
+# D2 SKILL OR LUCK (Muhammad)
+# ===========================================================================
+GFT = T("Global Filter")
+kpi("KPI Points", tm, T("Points", "usr", "qk"), "Points won", filt=GFT)
+kpi("KPI xPts", tm, T("xPts", "usr", "qk"), "Expected points (from xG)", color=BLUE, filt=GFT)
+kpi("KPI Goals For", tm, T("Goals For", "usr", "qk"), "Goals", filt=GFT)
+kpi("KPI xG For", tm, T("xG For", "usr", "qk"), "xG", color=BLUE, filt=GFT)
+
+ST, ST2 = PTF("Season Total", "usr", "qk"), PTF("Season Total Dot", "usr", "qk")
+GAPA = PTF("Gap Abs", "usr", "qk")
+add(Sheet("V5 Points vs Expected", pt, rows=PTF("team").full, cols=f"({ST.full} + {ST2.full})",
+          title="V5  Whose league table lies the most?",
+          subtitle="Dumbbell: actual points (dark) vs expected points from xG (orange), for the Top N teams with the largest gap. Label = gap.",
+          bool_filters=[PTF("Global Filter")], context=True, params_used=["Parameter 9"], top_n=(PTF("team"), GAPA, PN),
+          fold=[(ST2.full, "cols")], hide_axes=[(ST2.full, "cols")], sorts=[(PTF("team"), PTF("Gap", "usr", "qk"), "DESC", "rows")],
+          header_widths=[(PTF("team").full, 150)],
+          panes=[Pane(mark="Circle"),
+                 Pane(mark="Line", lod=[PTF("kind")], path=PTF("kind"), mark_size=2.0, mark_color="#c9cfd6", pane_id=1, x_axis=ST.full,
+                      tooltip_runs=tip(("#", PTF("team")), (NL + "Gap: ", PTF("Gap", "usr", "qk")))),
+                 Pane(mark="Circle", color=PTF("kind"), mark_size=2.0, pane_id=2, x_axis=ST2.full,
+                      text=[PTF("Gap Label", "usr", "nk")], labels=True, tooltip=[PTF("Gap", "usr", "qk")],
+                      tooltip_runs=tip(("#", PTF("team")), (NL + "", PTF("kind")), (": ", ST2),
+                                       (NL + "Points minus expected points: ", PTF("Gap", "usr", "qk"))))]))
+
+XGF, XGA, PPM = T("xG For per Match", "usr", "qk"), T("xG Against per Match", "usr", "qk"), T("Points per Match", "usr", "qk")
+add(Sheet("V6 Attack vs Defence", tm, rows=XGA.full, cols=XGF.full,
+          title="V6  Attack vs defence: chance quality created and conceded",
+          subtitle="One dot per team (y axis flipped: higher = concedes less). Size = points per match. Click a team to load it into V8 and filter V7.",
+          bool_filters=[GFT], reversed_axes=[(XGA.full, "rows")],
+          panes=[Pane(mark="Circle", color=T("league"), size=PPM, lod=[T("team")], text=[T("team")], labels=True, opacity=0.85,
+                      tooltip=[T("Points", "usr", "qk"), T("xPts", "usr", "qk"), T("Pts minus xPts", "usr", "qk")],
+                      reflines=[{"axis": XGF.full, "value": XGF, "formula": "median", "scope": "per-table", "label": "median"},
+                                {"axis": XGA.full, "value": XGA, "formula": "median", "scope": "per-table", "label": "median"}],
+                      tooltip_runs=tip(("#", T("team")), (" (", T("league")), ")", (NL + "xG created per match: ", XGF),
+                                       (NL + "xG conceded per match: ", XGA), (NL + "Points per match: ", PPM),
+                                       (NL + "Points: ", T("Points", "usr", "qk")), (NL + "Expected points: ", T("xPts", "usr", "qk")),
+                                       NL + "Click to show this team in V8"))]))
+
+FZ, NPS = PLF("Finishing Z", "usr", "qk"), PLF("NP Shots", "usr", "qk")
+add(Sheet("V7 Finishing Skill or Luck", pl, rows=FZ.full, cols=NPS.full,
+          title="V7  Clinical finisher or lucky streak?",
+          subtitle="Each dot = a player (min. shots set above). y = (goals - npxG) / its standard deviation; outside the +/-1.96 lines is beyond 95% luck.",
+          bool_filters=[PLF("Global Filter")], params_used=["Parameter 8"], no_grid=True,
+          panes=[Pane(mark="Circle", color=PLF("Finishing Class", "usr", "nk"),
+                      text=[PLF("Sig Label", "usr", "nk")], labels=True, opacity=0.8, mark_size=1.2,
+                      lod=[PLF("player"), PLF("team"), PLF("Band Upper", "usr", "qk"), PLF("Band Lower", "usr", "qk")],
+                      tooltip=[PLF("NP Goals", "usr", "qk"), PLF("NPxG", "usr", "qk"), PLF("Goals minus npxG", "usr", "qk"),
+                               PLF("Minutes", "usr", "qk"), PLF("xA", "usr", "qk"), PLF("position_group")],
+                      reflines=[{"axis": FZ.full, "value": PLF("Band Upper", "usr", "qk"), "formula": "average", "scope": "per-table", "label": "+1.96"},
+                                {"axis": FZ.full, "value": PLF("Band Lower", "usr", "qk"), "formula": "average", "scope": "per-table", "label": "-1.96"}],
+                      tooltip_runs=tip(("#", PLF("player")), (", ", PLF("team")), (NL + "Position: ", PLF("position_group")),
+                                       (NL + "Non-penalty shots: ", NPS), (NL + "Non-penalty goals: ", PLF("NP Goals", "usr", "qk")),
+                                       (NL + "Non-penalty xG: ", PLF("NPxG", "usr", "qk")),
+                                       (NL + "Goals minus npxG: ", PLF("Goals minus npxG", "usr", "qk")),
+                                       (NL + "Finishing z: ", FZ), (NL + "Minutes: ", PLF("Minutes", "usr", "qk")),
+                                       (NL + "xA created for team-mates: ", PLF("xA", "usr", "qk")), NL + "Click to search the player online"))]))
+
+CP, CX = T("Cum Points", "usr", "qk"), T("Cum xPts", "usr", "qk")
+tm.palettes.append(("[:Measure Names]", {CP.full: INK, CX.full: "#E69F00"}))
+add(Sheet("V8 Season Race", tm, rows=f"[{tm.name}].[Multiple Values]", cols=T("match_no", "none", "qk").full,
+          title="V8  The season race: points vs expected points",
+          subtitle="Cumulative points (dark) and expected points (orange) match by match for {P:Parameter 7}. Pick a team above or click one in V6.",
+          bool_filters=[T("Team Filter")], params_used=["Parameter 7"], measure_values=[CP, CX],
+          panes=[Pane(mark="Line", color=f"[{tm.name}].[:Measure Names]", mark_size=1.6,
+                      tooltip=[T("opponent", "attr", "nk"), T("result", "attr", "nk"), T("goals_for", "sum", "qk"),
+                               T("goals_against", "sum", "qk"), T("xg_for", "sum", "qk"), T("xg_against", "sum", "qk")],
+                      tooltip_runs=tip(("Match ", T("match_no", "none", "qk")), (" vs ", T("opponent", "attr", "nk")),
+                                       (" (", T("result", "attr", "nk")), ")",
+                                       (NL + "Score: ", T("goals_for", "sum", "qk")), ("-", T("goals_against", "sum", "qk")),
+                                       (NL + "xG: ", T("xg_for", "sum", "qk")), (" - ", T("xg_against", "sum", "qk")),
+                                       (NL + "Points so far: ", CP), (NL + "Expected points so far: ", CX)))]))
+
+# ===========================================================================
+# D3 TIME, SCORE AND VENUE (Zaid)
+# ===========================================================================
+GFG = G("Global Filter")
+kpi("KPI Level Share", gs, G("Level Share", "usr", "qk"), "Share of time at level score", filt=GFG)
+kpi("KPI Home PPG", tm, T("Home PPG", "usr", "qk"), "Points per home match", color=BLUE, filt=T("Global Filter No Venue"))
+kpi("KPI Away PPG", tm, T("Away PPG", "usr", "qk"), "Points per away match", color="#D55E00", filt=T("Global Filter No Venue"))
+kpi("KPI Goals per Match", tm, T("Goals per Match", "usr", "qk"), "Goals per match", filt=GFT)
+
+GPM, XPM = GOALS, XG
+sh_ds.palettes.append(("[:Measure Names]", {GPM.full: INK, XPM.full: "#E69F00"}))
+add(Sheet("V9 Minute Profile", sh_ds, rows=f"({X('league').full} / [{sh_ds.name}].[Multiple Values])", cols=X("minute_bin", "none", "ok").full,
+          title="V9  When are goals scored?",
+          subtitle="Small multiples per league: goals (dark) and xG (orange) in each 5-minute window of play. '45+ 1H' and '90+' hold all stoppage time.",
+          bool_filters=[GF], measure_values=[GPM, XPM], header_widths=[(X("league").full, 110)],
+          panes=[Pane(mark="Line", color=f"[{sh_ds.name}].[:Measure Names]", mark_size=1.2,
+                      tooltip=[SHOTS, CONV],
+                      tooltip_runs=tip(("#", X("league")), (", minutes ", X("minute_bin", "none", "ok")),
+                                       (NL + "Goals: ", GPM), (NL + "xG: ", XPM), (NL + "Shots: ", SHOTS),
+                                       (NL + "Conversion: ", CONV)))]))
+
+XG90, SO = G("xG per 90", "usr", "qk"), G("State Order", "min", "qk")
+add(Sheet("V10 Game State Effect", gs, rows=XG90.full, cols=G("game_state").full,
+          title="V10  Do teams attack more when they are losing?",
+          subtitle="xG created per 90 minutes while trailing, level or leading (one line per league). Exposure-adjusted: minutes in each state counted.",
+          bool_filters=[GFG], sorts=[(G("game_state"), SO, "ASC", "columns")],
+          panes=[Pane(mark="Line", color=G("league"), mark_size=1.6, text=[XG90], labels=True,
+                      tooltip=[G("Shots per 90", "usr", "qk"), G("xG per Shot GS", "usr", "qk"), G("minutes", "sum", "qk")],
+                      tooltip_runs=tip(("#", G("league")), (", while ", G("game_state")), (NL + "xG per 90: ", XG90),
+                                       (NL + "Shots per 90: ", G("Shots per 90", "usr", "qk")),
+                                       (NL + "xG per shot: ", G("xG per Shot GS", "usr", "qk")),
+                                       (NL + "Minutes in this state: ", G("minutes", "sum", "qk"))))]))
+
+HLA, HLO = T("Home Lat", "avg", "qk"), T("Home Lon", "avg", "qk")
+HADV = T("Home Advantage", "usr", "qk")
+add(Sheet("V11 Home Advantage Map", tm, rows=HLA.full, cols=HLO.full, map_view=True,
+          title="V11  Where is home advantage strongest?",
+          subtitle="One circle per club at its home stadium: home minus away points per match (blue = better at home, orange = better away). Click a club.",
+          bool_filters=[T("Global Filter No Venue")],
+          palette_rules=[(HADV, "orange_blue_diverging_10_0", "interpolated", None, False, 0)],
+          panes=[Pane(mark="Circle", color=HADV, lod=[T("team"), T("league")], opacity=0.9, mark_size=2.2,
+                      tooltip=[T("Home PPG", "usr", "qk"), T("Away PPG", "usr", "qk"), T("Home xG Advantage", "usr", "qk"),
+                               T("stadium", "attr", "nk")],
+                      tooltip_runs=tip(("#", T("team")), (" (", T("league")), ")", (NL + "Stadium: ", T("stadium", "attr", "nk")),
+                                       (NL + "Points per home match: ", T("Home PPG", "usr", "qk")),
+                                       (NL + "Points per away match: ", T("Away PPG", "usr", "qk")),
+                                       (NL + "Home advantage (points): ", HADV),
+                                       (NL + "Home advantage (xG difference): ", T("Home xG Advantage", "usr", "qk"))))]))
+
+GRL = T("Goals per Match", "usr", "qk")
+add(Sheet("V12 Season Trend", tm, rows=GRL.full, cols=T("Matchweek Block", "none", "ok").full,
+          title="V12  Does scoring change as the season goes on?",
+          subtitle="Goals per match in each block of 4 matchweeks, one line per league. Hover for xG per match in the same block.",
+          bool_filters=[GFT],
+          panes=[Pane(mark="Line", color=T("league"), mark_size=1.6,
+                      tooltip=[T("xG per Match", "usr", "qk"), T("Matches", "usr", "qk")],
+                      tooltip_runs=tip(("#", T("league")), (", matchweeks ", T("Matchweek Block", "none", "ok")),
+                                       (NL + "Goals per match: ", GRL), (NL + "xG per match: ", T("xG per Match", "usr", "qk")),
+                                       (NL + "Team-match rows: ", T("Matches", "usr", "qk"))))]))
+
+# ===========================================================================
+# D4 STRENGTH, MARKETS AND STYLE (shared)
+# ===========================================================================
+GFM = MF("Global Filter")
+VSH = MF("Verdict Share", "usr", "qk")
+add(Sheet("V13 Does the Better Side Win", mt, rows=MF("Margin Band").full, cols=VSH.full,
+          title="V13  Does the side that creates more win?",
+          subtitle="100% bars: result for the team with more xG, by how big its xG margin was. Click a band to filter V14 and V15.",
+          bool_filters=[GFM], context=True, header_widths=[(MF("Margin Band").full, 120)],
+          panes=[Pane(mark="Bar", color=MF("xG Verdict"), text=[VSH], labels=True, tooltip=[MF("Matches", "usr", "qk")],
+                      tooltip_runs=tip(("xG margin ", MF("Margin Band")), (NL + "", MF("xG Verdict")), (": ", VSH),
+                                       (NL + "Matches: ", MF("Matches", "usr", "qk"))))]))
+
+HXS = MF("Home xG Share", "avg", "qk")
+add(Sheet("V14 Strength vs Chance Share", mt, rows=HXS.full, cols=MF("Elo Band", "none", "ok").full,
+          title="V14  Does pre-match strength decide who creates the chances?",
+          subtitle="Box plots: home share of match xG for each band of pre-match Elo gap (home + 60 pts - away). Each dot = one match.",
+          bool_filters=[GFM], axis_ranges=[(HXS.full, "rows", 0, 1)],
+          panes=[Pane(mark="Circle", lod=[MF("match_id", "none", "ok"), MF("match_label")], opacity=0.35, mark_size=0.5, mark_color="#4a5a6a",
+                      reflines=[{"axis": HXS.full, "value": HXS, "formula": "average", "scope": "per-cell", "boxplot": True}],
+                      tooltip=[MF("home_xg", "sum", "qk"), MF("away_xg", "sum", "qk"), MF("elo_diff", "sum", "qk"), MF("match_date")],
+                      tooltip_runs=tip(("#", MF("match_label")), (NL + "Date: ", MF("match_date")),
+                                       (NL + "xG: ", MF("home_xg", "sum", "qk")), (" - ", MF("away_xg", "sum", "qk")),
+                                       (NL + "Home share of xG: ", HXS), (NL + "Elo gap (incl. home advantage): ", MF("elo_diff", "sum", "qk"))))]))
+
+MH, XH = MF("Market Home", "avg", "qk"), MF("xG Home", "avg", "qk")
+add(Sheet("V15 Market vs Chance Quality", mt, rows=XH.full, cols=MH.full,
+          title="V15  Did the betting market see it coming?",
+          subtitle="Each dot = a match: pre-match market P(home win) vs P(home win) implied by the shots taken. Colour = actual result.",
+          bool_filters=[GFM], axis_ranges=[(MH.full, "cols", 0, 1), (XH.full, "rows", 0, 1)],
+          panes=[Pane(mark="Circle", color=MF("result"), lod=[MF("match_id", "none", "ok"), MF("match_label")], opacity=0.6, mark_size=0.6,
+                      tooltip=[MF("match_date"), MF("home_xg", "sum", "qk"), MF("away_xg", "sum", "qk")],
+                      reflines=[{"axis": MH.full, "value": MH, "formula": "average", "scope": "per-table", "label": "average"},
+                                {"axis": XH.full, "value": XH, "formula": "average", "scope": "per-table", "label": "average"}],
+                      tooltip_runs=tip(("#", MF("match_label")), (NL + "Date: ", MF("match_date")),
+                                       (NL + "Market P(home win): ", MH), (NL + "xG P(home win): ", XH),
+                                       (NL + "xG: ", MF("home_xg", "sum", "qk")), (" - ", MF("away_xg", "sum", "qk"))))]))
+
+POS, PPDA = T("Possession", "usr", "qk"), T("Team PPDA", "usr", "qk")
+add(Sheet("V16 Style Map", tm, rows=PPDA.full, cols=POS.full,
+          title="V16  Style map: who keeps the ball, who presses?",
+          subtitle="One dot per team; y flipped so intense pressing (low PPDA) is at the top. Size = xG difference per match (larger = dominates).",
+          bool_filters=[GFT], reversed_axes=[(PPDA.full, "rows")],
+          panes=[Pane(mark="Circle", color=T("league"), size=T("Points per Match", "usr", "qk"), lod=[T("team")], text=[T("team")],
+                      labels=True, opacity=0.85,
+                      tooltip=[T("xG Diff per Match", "usr", "qk"), PPM],
+                      reflines=[{"axis": POS.full, "value": POS, "formula": "median", "scope": "per-table", "label": "median"},
+                                {"axis": PPDA.full, "value": PPDA, "formula": "median", "scope": "per-table", "label": "median"}],
+                      tooltip_runs=tip(("#", T("team")), (" (", T("league")), ")", (NL + "Possession: ", POS),
+                                       (NL + "PPDA: ", PPDA), (NL + "xG difference per match: ", T("xG Diff per Match", "usr", "qk")),
+                                       (NL + "Points per match: ", PPM)))]))
+sheets[-1].subtitle = ("One dot per team; y flipped so intense pressing (low PPDA) is at the top. Size = points per match. "
+                       "Grey lines = medians.")
+
+# ===========================================================================
+# Dashboards
+# ===========================================================================
+W, H = 1600, 860
+
+
+def header(d, title, sub, who):
+    d.text(run(title, bold=True, color="#ffffff", size=15) + run("\n" + sub, color="#d7dde5", size=9), 0, 0, 1240, 76, bg=INK, pad=6)
+    d.text(run(who, bold=True, color="#ffffff", size=9) + run("\nCS 366 Data Visualization, Fall 2026", color="#d7dde5", size=8),
+           1240, 0, 360, 76, bg=INK, pad=6)
+
+
+WIDTHS = {"Parameter 1": 240, "Parameter 2": 230, "Parameter 3": 230, "Parameter 4": 180, "Parameter 5": 220,
+          "Parameter 6": 280, "Parameter 7": 260, "Parameter 8": 260, "Parameter 9": 220}
+
+
+def controls(d, include):
+    total = sum(WIDTHS[p] for p in include)
+    x = 0
+    for p in include:
+        w = int(WIDTHS[p] * W / total)
+        d.param(p, x, 76, w, 48, mode="slider" if p in ("Parameter 2", "Parameter 3", "Parameter 8", "Parameter 9") else "compact")
+        x += w
+
+
+def legend_text(mapping, title):
+    s = run(title, bold=True, color=INK, size=9)
+    for k, v in mapping.items():
+        s += run("■ ", color=v, size=11) + run(k + "    ", color=INK, size=9)
+    return s
+
+
+dashboards = []
+d0 = Dash("Start Here", W, H)
+d0.text(run("Beyond the Scoreline: Chance Quality, Luck and Style in Europe's Top Four Leagues, 2015/16", bold=True, color="#ffffff", size=20)
+        + run("\nAn interactive decision-support tool for club performance analysts, recruitment scouts, coaching staff and "
+              "football-data journalists.", color="#d7dde5", size=12), 0, 0, W, 130, bg=INK, pad=14)
+n = STATS
+intro = (run("The question", bold=True, size=13) +
+         run(f"\nIn 2015/16 Leicester City won the Premier League at 5000-1. A league table only counts goals. Using every one of the "
+             f"{n.get('n_shots', 0):,} shots taken in {n.get('n_matches', 0):,} matches of the Premier League, La Liga, Serie A and Ligue 1, "
+             "each scored for its expected-goals (xG) value, this tool asks: where do goals come from, which results were earned and "
+             "which were lucky, how time, score and venue change play, and whether strength, betting markets and playing style line up "
+             "with the chances teams create.", size=11, color=INK) +
+         run("\n\nHow to use", bold=True, size=13) +
+         run("\n1. League, matchweek range, venue and penalties at the top of every page are shared by all four dashboards."
+             "\n2. Click a cell, dot or bar to filter the rest of the page; click it again to clear. Hover any mark for details."
+             "\n3. Page 2: click a team in V6 to load its season race into V8 (parameter action), or pick it from the Team list."
+             "\n4. Click the + on a League header to drill down League > Team > Player. Click a player in V7 to search for them online.",
+             size=11, color=INK))
+d0.text(intro, 0, 130, 900, 480, pad=18)
+pages = (run("The four pages", bold=True, size=13) +
+         run("\n\n1  Where Goals Come From", bold=True, size=11) + run("\nShot map on the pitch, xG calibration, chance-type matrix, league shot profiles.", size=10, color=MUTED) +
+         run("\n\n2  Skill or Luck?", bold=True, size=11) + run("\nPoints vs expected points, attack vs defence, finishing z-scores, the season race.", size=10, color=MUTED) +
+         run("\n\n3  Time, Score and Venue", bold=True, size=11) + run("\nGoals by minute, game-state effects, a home-advantage map, the season trend.", size=10, color=MUTED) +
+         run("\n\n4  Strength, Markets and Style", bold=True, size=11) + run("\nDoes the better side win, Elo vs chance share, market vs xG, a pressing/possession style map.", size=10, color=MUTED))
+d0.text(pages, 900, 130, 700, 480, pad=18)
+src = (run("Data (5 public sources, joined in a documented Python pipeline)", bold=True, size=11) +
+       run("\nStatsBomb Open Data via github.com/hudl/open-data (events, matches, lineups; 1,517 matches, about 5.4 million events)   |   "
+           "football-data.co.uk results and closing odds 2010/11-2015/16 (Pinnacle, Bet365; used for market probabilities and our own Elo "
+           "ratings)   |   OpenStreetMap Nominatim (stadium coordinates).", size=9, color=MUTED) +
+       run("\nxG = StatsBomb's expected-goals value of each shot (the chance a shot of that type, from that spot, is scored). "
+           "Expected points come from simulating every match from its shots' xG.", size=9, color=MUTED))
+d0.text(src, 0, 610, W, 150, pad=18)
+d0.text(run("Team: ", bold=True, size=10) + run("   |   ".join(TEAM["members"]) + "     Group: " + TEAM["group"], size=10, color=INK),
+        0, 760, W, 100, pad=18)
+dashboards.append(d0)
+
+d1 = Dash("1 Where Goals Come From", W, H)
+header(d1, "1  Where do goals come from?", "Pick a league, matchweeks, venue, penalties and a pitch metric. Click a chance type in V3 to filter the pitch.",
+       "Page owner: " + OWN["1"])
+controls(d1, ("Parameter 1", "Parameter 2", "Parameter 3", "Parameter 4", "Parameter 5", "Parameter 6"))
+for i, nme in enumerate(["KPI Shots", "KPI Goals", "KPI xG", "KPI Conversion", "KPI GmX"]):
+    d1.sheet(nme, i * 320, 124, 320, 70, show_title=False)
+d1.sheet("V1 Shot Map", 0, 194, 640, 596)
+d1.legend("V1 Shot Map", PMET.full, 0, 790, 640, 40)
+d1.sheet("V3 Chance Type Matrix", 640, 194, 960, 320)
+d1.sheet("V2 xG Calibration", 640, 514, 440, 316)
+d1.sheet("V4 League Shot Profile", 1080, 514, 520, 316)
+d1.text(legend_text(LEAGUE_COLORS, "League colours: "), 0, 830, W, 30, bg="#f4f5f7", pad=2)
+dashboards.append(d1)
+
+d2 = Dash("2 Skill or Luck", W, H)
+header(d2, "2  Skill or luck? Results against the chances behind them",
+       "Expected points simulate every match from its shots. Click a team in V6 to show its season race in V8.", "Page owner: " + OWN["2"])
+controls(d2, ("Parameter 1", "Parameter 2", "Parameter 3", "Parameter 4", "Parameter 7", "Parameter 8", "Parameter 9"))
+for i, nme in enumerate(["KPI Points", "KPI xPts", "KPI Goals For", "KPI xG For"]):
+    d2.sheet(nme, i * 400, 124, 400, 70, show_title=False)
+d2.sheet("V5 Points vs Expected", 0, 194, 640, 636)
+d2.sheet("V6 Attack vs Defence", 640, 194, 960, 330)
+d2.sheet("V7 Finishing Skill or Luck", 640, 524, 520, 306)
+d2.sheet("V8 Season Race", 1160, 524, 440, 306)
+d2.text(legend_text(LEAGUE_COLORS, "League: ") + run("   Points: ", bold=True, size=9) + legend_text(KIND_COLORS, "") +
+        run("   Finishing: ", bold=True, size=9) + legend_text(FIN_COLORS, ""), 0, 830, W, 30, bg="#f4f5f7", pad=2)
+dashboards.append(d2)
+
+d3 = Dash("3 Time Score and Venue", W, H)
+header(d3, "3  How do time, the score and the venue change a match?",
+       "Minute profiles, game-state exposure, home advantage by stadium and the season trend. Click a club on the map to filter the page.",
+       "Page owner: " + OWN["3"])
+controls(d3, ("Parameter 1", "Parameter 2", "Parameter 3", "Parameter 4", "Parameter 5"))
+for i, nme in enumerate(["KPI Level Share", "KPI Home PPG", "KPI Away PPG", "KPI Goals per Match"]):
+    d3.sheet(nme, i * 400, 124, 400, 70, show_title=False)
+d3.sheet("V11 Home Advantage Map", 0, 194, 560, 596)
+d3.legend("V11 Home Advantage Map", HADV.full, 0, 790, 560, 40)
+d3.sheet("V9 Minute Profile", 560, 194, 1040, 330)
+d3.sheet("V10 Game State Effect", 560, 524, 500, 306)
+d3.sheet("V12 Season Trend", 1060, 524, 540, 306)
+d3.text(legend_text(LEAGUE_COLORS, "League: ") + run("   V9 lines: ", bold=True, size=9) +
+        legend_text({"Goals": INK, "xG": "#E69F00"}, ""), 0, 830, W, 30, bg="#f4f5f7", pad=2)
+dashboards.append(d3)
+
+d4 = Dash("4 Strength Markets and Style", W, H)
+header(d4, "4  Do strength, the betting market and playing style line up with chance quality?",
+       "Matches and team-seasons joined with football-data.co.uk closing odds and our own Elo ratings. Click a margin band in V13 to filter V14-V15.",
+       "Page owners: " + OWN["4"])
+controls(d4, ("Parameter 1", "Parameter 2", "Parameter 3", "Parameter 4"))
+d4.sheet("V13 Does the Better Side Win", 0, 124, 800, 353)
+d4.sheet("V14 Strength vs Chance Share", 800, 124, 800, 353)
+d4.sheet("V15 Market vs Chance Quality", 0, 477, 800, 353)
+d4.sheet("V16 Style Map", 800, 477, 800, 353)
+d4.text(legend_text(OUTCOME_COLORS, "V13: ") + run("  V15: ", bold=True, size=9) + legend_text(RESULT_COLORS, "") +
+        legend_text(LEAGUE_COLORS, "  V16: "), 0, 830, W, 30, bg="#f4f5f7", pad=2)
+dashboards.append(d4)
+
+acts = [
+    filter_action("ACT_D1_CELL", "Click a chance type to filter the pitch and calibration", d1.name, "V3 Chance Type Matrix",
+                  exclude="V3 Chance Type Matrix", fields=["Assist type", "Body part group"]),
+    highlight_action("ACT_D1_HL", "Hover a league to highlight it", d1.name, "V4 League Shot Profile", ["League"]),
+    param_action("ACT_D2_TEAM", "Click a team to show its season race", d2.name, "V6 Attack vs Defence", T("team").full, "Parameter 7"),
+    filter_action("ACT_D2_PLAYERS", "Click a team to filter its players", d2.name, "V6 Attack vs Defence",
+                  exclude="V6 Attack vs Defence", fields=["Team"]),
+    url_action("ACT_D2_SEARCH", "Search this player online", d2.name, "V7 Finishing Skill or Luck",
+               "https://en.wikipedia.org/w/index.php?search=<" + PLF("player").full + "> footballer"),
+    filter_action("ACT_D3_MAP", "Click a club to filter page 3", d3.name, "V11 Home Advantage Map", exclude="V11 Home Advantage Map",
+                  fields=["Team"]),
+    highlight_action("ACT_D3_HL", "Hover a league to highlight it", d3.name, "V10 Game State Effect", ["League"]),
+    filter_action("ACT_D4_BAND", "Click a margin band to filter the match views", d4.name, "V13 Does the Better Side Win",
+                  exclude="V13 Does the Better Side Win", fields=["xG margin (absolute)"]),
+    highlight_action("ACT_D4_HL", "Hover a league to highlight it", d4.name, "V16 Style Map", ["League"]),
+]
+
+for sh in sheets:
+    for p in GLOBAL:
+        if p not in sh.params_used:
+            sh.params_used.append(p)
+
+xml = workbook_xml([sh_ds, tm, pt, pl, gs, mt], P, sheets, dashboards, acts, active=ACTIVE, use_map=True)
+out = OUTDIR / f"{OUTNAME}.twbx"
+package(xml, out, {f: TAB / f for f in ["shots.csv", "team_matches.csv", "points_long.csv", "players.csv", "game_states.csv", "matches.csv"]},
+        {"pitch_half_vertical.png": ROOT / "figures" / "pitch" / "pitch_half_vertical.png"})
+(ROOT / "build").mkdir(exist_ok=True)
+(ROOT / "build" / f"{OUTNAME}.twb").write_text(xml, encoding="utf-8")
+(ROOT / "build" / "layout.json").write_text(json.dumps({d.name: d.layout for d in dashboards}, indent=1))
+print(out, f"{out.stat().st_size / 1e6:.1f} MB", len(sheets), "sheets", len(dashboards), "dashboards")

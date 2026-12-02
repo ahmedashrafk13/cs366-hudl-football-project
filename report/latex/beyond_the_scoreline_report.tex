@@ -1,0 +1,262 @@
+\documentclass[journal]{vgtc}
+\let\ifpdf\relax
+\onlineid{0}
+\vgtccategory{Application}
+\title{Beyond the Scoreline: Visualizing Chance Quality, Luck and Style in Europe's Top Four Football Leagues, 2015/16}
+\author{Ahmed Ashraf, Muhammad Abdullah, and Zaid Abassi}
+\authorfooter{
+  \item All authors are with the School of Electrical Engineering and Computer Science (SEECS), National University of Sciences and Technology (NUST), Islamabad, Pakistan. Group: [Group name]. Course: CS 366 Data Visualization, Fall 2026.
+}
+\abstract{A football league table counts goals, but goals are rare, noisy events. In 2015/16 Leicester City won the English Premier League at pre-season odds of 5000-1, and analysts still argue whether it was skill or luck. We present Beyond the Scoreline, an interactive Tableau decision-support tool for club performance analysts, recruitment scouts, coaches and football-data journalists. The main dataset is StatsBomb's open event data for all 1,517 matches of the 2015/16 Premier League, La Liga, Serie A and Ligue 1 (5,321,459 on-ball events), from which a documented Python pipeline extracts 37,888 shots with 59 attributes each, including the expected-goals (xG) value of every shot. We join it with match lineups, football-data.co.uk closing betting odds, Elo ratings that we compute from six seasons of results, and OpenStreetMap stadium coordinates. Four linked dashboards hold sixteen visualizations, among them a shot heat map drawn on the pitch, an xG calibration plot, a dumbbell chart of points against expected points, a standardised funnel plot of finishing skill, exposure-adjusted game-state lines and a home-advantage map, all designed with the What-Why-How framework. The tool shows that chance quality explains league position well (r = 0.89 between points and expected points) but that Leicester finished 14.8 points above expectation, that only 29 of 420 regular shooters beat xG beyond chance, and that the side creating more xG wins only 56\% of matches.}
+\keywords{Football analytics, expected goals, sports visualization, visual analytics, dashboard design, What-Why-How framework, Tableau}
+\teaser{
+  \centering
+  \includegraphics[width=\linewidth, alt={The Start Here page of the Beyond the Scoreline Tableau workbook.}]{Start_Here}
+  \caption{The workbook opens on a guide page that states the question, the stakeholders, how to use the shared controls and the data sources.}
+  \label{fig:teaser}
+}
+\graphicspath{{figures/}}
+\usepackage{booktabs}
+\usepackage{mathptmx}
+\usepackage{enumitem}
+\begin{document}
+\firstsection{Introduction}
+\maketitle
+Professional football clubs, scouts and the media increasingly judge teams and players by expected goals (xG): the probability that a shot of a given type, from a given position and situation, becomes a goal, estimated from many past shots ~\cite{pollard1997,anzer2021}. Goals are scarce (about 2.7 per match), so a season's table mixes repeatable quality with a large amount of luck. Different stakeholders ask different questions of the same match record: a coach wants to know where good chances come from and how the score should change the plan; a recruitment scout wants to know whether a striker's goal tally is skill or a hot streak; a club analyst wants to know whether the league position is deserved; a data journalist wants to explain an upset such as Leicester City's 2015/16 title.
+
+We build one visual analytics tool that answers these questions from a single consistent data model. Following Munzner's nested model ~\cite{munzner2014}, we first characterise the domain and stakeholders, then abstract the data (What) and the tasks (Why), and only then choose encodings and interactions (How). The contributions are: (1) a reproducible pipeline that turns semi-structured event JSON and three external sources into five analysis-ready tables; (2) four task abstractions expressed as \{action, target\} pairs; (3) four linked Tableau dashboards with sixteen visualizations, nine shared parameters and filter, highlight, parameter, URL and drill-down interactions; and (4) evidence-based insights for each stakeholder.
+
+\subsection{Data Sources and Size}
+\begin{table}[tb]\caption{The datasets combined in the project. The main table holds one row per shot.}\label{tab:data}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{p{0.33\columnwidth}p{0.20\columnwidth}p{0.24\columnwidth}p{0.23\columnwidth}}\toprule
+\textbf{Dataset (provider)} & \textbf{Grain} & \textbf{Size used} & \textbf{Role} \\
+\midrule
+Events ~\cite{statsbomb} & on-ball event & 5,321,459 events & Main: shots extracted \\
+Matches ~\cite{statsbomb} & match & 1,517 & Score, week, stadium, referee \\
+Lineups ~\cite{statsbomb} & player x match & 2,328 player-teams & Minutes, positions \\
+Results + odds ~\cite{footballdata} & match & 1,520 + 5 seasons & Market probabilities, Elo \\
+Stadium geocodes ~\cite{osm} & stadium & 77 & Home-advantage map \\
+\bottomrule\end{tabular}\end{table}
+The main dataset is the shot table: 37,888 shots (rows) with 59 attributes, comfortably above the course minimum of 5,000 records and 8-10 attributes. It covers all 380 matches of the Premier League, La Liga and Serie A and 377 of the 380 Ligue 1 matches (StatsBomb omits three), 80 clubs and 2,176 players. Supporting tables hold matches (76 attributes), team-matches (3,034 rows), game-state exposure (9,102 rows) and players (2,328 player-team rows).
+
+\subsection{Data Abstraction}
+\begin{table}[tb]\caption{Data abstraction of the main attributes: type and ordering direction.}\label{tab:abstraction}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{p{0.46\columnwidth}p{0.30\columnwidth}p{0.24\columnwidth}}\toprule
+\textbf{Attribute(s)} & \textbf{Type} & \textbf{Ordering} \\
+\midrule
+shot\_id, match\_id & Categorical key & - \\
+league > team > player & Categorical (hierarchy) & - \\
+match\_date, matchweek, minute\_bin & Ordinal temporal & Sequential \\
+x, y (pitch, yards) & Quantitative spatial & Sequential \\
+distance\_m, angle\_deg & Quantitative (ratio) & Sequential \\
+xg, team\_pre\_match\_win\_prob & Quantitative, 0-1 & Sequential \\
+outcome, body\_part, shot\_type, play\_pattern, assist\_type & Categorical & - \\
+game\_state & Ordinal & Trailing < Level < Leading \\
+goal\_diff\_before, home advantage & Quantitative & Diverging (0) \\
+defenders\_in\_cone & Quantitative count & Sequential \\
+team\_elo & Quantitative (interval) & Sequential \\
+\bottomrule\end{tabular}\end{table}
+The dataset is a table of items (shots) whose keys are categorical identifiers and whose values mix spatial, temporal, categorical and quantitative attributes. Two attributes are diverging around a meaningful zero (the goal difference before a shot, and home minus away performance), which drives our choice of diverging colour maps; all probabilities and counts are sequential.
+
+\subsection{Complexity and Pre-processing}
+The raw data are semi-structured JSON: 5,321,459 events of 33 types, each with type-specific nested objects, links to related events and, for shots, a freeze frame of up to 22 player positions. Coordinates are in yards on a 120 x 80 grid whose y axis points down; match clocks restart at 45:00. Club and stadium names differ across sources, and important quantities (the score at the moment of a shot, minutes spent leading, minutes played, expected points, pressing intensity, team strength) do not exist in the raw data at all. The pipeline performs the following steps, each logged with counts:
+
+\begin{itemize}[leftmargin=*,itemsep=1pt]\item \textbf{Acquire.} 3,034 event and lineup files downloaded with 0 failures; football-data.co.uk CSVs for 2010/11-2015/16; stadiums geocoded with Nominatim, with documented alias queries for 11 names OSM could not resolve and one wrong match (an ice rink in Cortina) corrected.\item \textbf{Flatten and derive.} Every event file is parsed in parallel; each shot gets its assist type from the key pass (cross, cut-back, through ball, ground, lofted, set-piece delivery or none), the number of opponents inside the triangle between ball and posts, and the goalkeeper's distance off the line.\item \textbf{Standardise.} Distances converted to metres; shot angle computed from the posts; body parts grouped; stoppage time kept as separate '45+ 1H' and '90+' bins so first-half stoppage time is not merged with minutes 45-49 of the second half; names trimmed, doubled apostrophes collapsed and Unicode-normalised.\item \textbf{Validate.} Every match score was rebuilt from goals and own goals in the event stream: 0 of 1,517 disagree with the official result. 0 duplicate shot IDs, 0 missing xG values, 0 shooters missing from the lineups.\item \textbf{Join.} The 80 club names that differ between StatsBomb and football-data were learned from matches whose league, date and score agree, giving a one-to-one map; all 1,517 matches joined with 0 score disagreements. Pinnacle closing odds were converted to probabilities with the bookmaker margin removed (mean margin 2.0\%). Elo ratings (K = 20, home advantage 60 points, goal-difference multiplier ~\cite{hvattum2010}) were computed for 123 clubs over six seasons and attached as pre-match values.\item \textbf{Expected points.} For every match the goal distribution of each side is the exact Poisson-binomial distribution of its shots' xG values; the probabilities of a win, draw and loss give expected points (3 x P(win) + P(draw)).\item \textbf{Missing values and outliers.} 354 shots lack a freeze frame (all are penalties, which have no defensive shape); assist fields are empty for unassisted shots by definition; 5 matches without a stadium took the home club's usual ground. 44 shots from the shooter's own half are real and kept, but labelled. Single-match pressing ratios (PPDA) can exceed 100 when a side makes almost no high tackles, so PPDA is always computed from summed counts, never by averaging ratios.\end{itemize}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Histogram of shot xG on a log count axis and a calibration scatter plot that follows the diagonal.}]{F2_xg_distribution_calibration}\caption{EDA: shot xG is strongly right-skewed (median 0.051); grouped into bands, the observed goal rate follows the predicted xG (Brier score 0.071 vs 0.092 for a constant forecast ~\cite{brier1950}).}\label{fig:eda}\end{figure}
+\subsection{Exploratory Analysis and Task Abstraction}
+Exploratory analysis (Task 2) showed that goals concentrate close to goal, that every league scored more goals than its xG (La Liga 2.74 vs 2.58 per match, Ligue 1 2.52 vs 2.32 per match, Premier League 2.70 vs 2.56 per match, Serie A 2.58 vs 2.42 per match; own goals and rebounds explain part of the gap), that home sides win 44\% of matches, and that team points and expected points correlate at r = 0.89, with Leicester City and Toulouse as the clearest anomalies. These findings led to four objectives, each served by one dashboard:
+
+\begin{table}[tb]\caption{Task abstraction: four objectives expressed as \{action, target\}.}\label{tab:tasks}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{p{0.56\columnwidth}p{0.28\columnwidth}p{0.16\columnwidth}}\toprule
+\textbf{Objective \{action, target\}} & \textbf{Stakeholders} & \textbf{Views} \\
+\midrule
+O1 Locate and discover where high-quality chances occur and which chance types convert & Coaches, analysts & V1-V4 \\
+O2 Identify and compare outliers: results vs expected goals and points (skill or luck?) & Scouts, analysts, journalists & V5-V8 \\
+O3 Discover trends over the match minute, game state, venue and season & Coaching staff & V9-V12 \\
+O4 Identify correlations of chance quality with results, strength, market odds and style & Analysts, journalists & V13-V16 \\
+\bottomrule\end{tabular}\end{table}
+\section{Visualization Design and Insights}
+The Tableau workbook (Fig. 1) opens on a guide page and contains four dashboards of four views each, laid out as a 2 x 2 grid (or a large view plus three) to stay within four plus or minus one chunks per page, read top-to-bottom and left-to-right. Four parameters are shared by every page (league, first and last matchweek, venue, include/exclude penalties), implemented as calculated boolean filters so that one control drives all six data sources ~\cite{stolte2002}. KPI tiles above each dashboard summarise the current selection. The league colours are a subset of the Okabe-Ito palette ~\cite{okabe2008}; simulated deuteranopia, protanopia and tritanopia ~\cite{machado2009} keep every pair at least 17 CIELAB units apart. In every view the most important attribute is mapped to position on a common scale, the most accurate channel ~\cite{cleveland1984}.
+
+\subsection{V1: Where do shots become goals?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Heat map of shot conversion on a drawn half pitch, darkest in front of goal.}]{V1_1_Where_Goals_Come_From}\caption{V1, Where do shots become goals? (screenshot from the Tableau dashboard).}\label{fig:v1}\end{figure}
+\textbf{What.} Items: shots, aggregated into 4 x 4 yard cells of the attacking half (spatial keys x, y). Value: conversion rate (quantitative, sequential), switchable by a parameter to shot count, xG per shot or goals minus xG per 100 shots. Cells with fewer than 10 shots are filtered out.
+
+\textbf{Why.} \{Locate, distribution\} and \{discover, features\}: where on the pitch shots are taken and where they are scored (O1).
+
+\textbf{How.} Square marks positioned on the real pitch geometry (a drawn pitch is mapped as a Tableau background image to the StatsBomb coordinates), colour = sequential orange luminance. Interaction: filtered by clicking V3, tooltips show shots, goals, conversion, xG per shot and goals - xG.
+
+\textbf{Insight.} Goals are a close-range phenomenon: shots from the six-yard box convert 30\%, central-box shots 15\%, but edge-of-box and outside shots only 3.9\%. 42\% of non-penalty shots come from outside the box and produce only 15\% of goals: a coaching implication is that recycling possession beats a speculative shot.
+
+\subsection{V2: Can we trust xG?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Calibration plot with dots following the diagonal line.}]{V2_1_Where_Goals_Come_From}\caption{V2, Can we trust xG? (screenshot from the Tableau dashboard).}\label{fig:v2}\end{figure}
+\textbf{What.} Items: shots grouped into 11 xG bands (ordinal). Attributes: mean predicted xG and observed goal rate (quantitative, 0-1), shot count.
+
+\textbf{Why.} \{Compare, similarity\} between prediction and outcome: a calibration check that justifies using xG as the yardstick for every later view.
+
+\textbf{How.} Point marks: x = mean predicted xG, y = actual goal rate, size = shots; a dual axis draws the perfect-calibration diagonal as a grey line (both axes fixed to 0-1 so the diagonal is at 45 degrees).
+
+\textbf{Insight.} The dots lie on the diagonal; the largest gap in any band is 4.3 percentage points. Over the season, non-penalty shots produced 3,569 goals from 3433 xG. xG is therefore a fair, unbiased baseline at the aggregate level, although it cannot say which individual shots will go in.
+
+\subsection{V3: Which kinds of chances convert?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Highlight table of conversion rates by assist type and body part.}]{V3_1_Where_Goals_Come_From}\caption{V3, Which kinds of chances convert? (screenshot from the Tableau dashboard).}\label{fig:v3}\end{figure}
+\textbf{What.} Two categorical keys: assist type (7 levels) and body-part group (3 levels shown). Values: conversion rate (sequential) and shot count.
+
+\textbf{Why.} \{Compare, rank\} chance types and \{identify, extremes\} the most and least productive combinations (O1).
+
+\textbf{How.} Highlight table: area marks in a matrix, colour = conversion (blue luminance), label = conversion and count; rows sorted by shot volume. Clicking a cell filters V1 and V2 (filter action).
+
+\textbf{Insight.} Through balls finished with the foot convert 32\%, the best combination with over 100 shots; crossed headers convert only 12\% from 2,212 attempts, and set-piece deliveries even less. Cut-backs (15\%) beat crosses (14\%). Teams that cross a lot trade quality for volume.
+
+\subsection{V4: Do the four leagues shoot differently?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Dot plot comparing six shot traits across four leagues.}]{V4_1_Where_Goals_Come_From}\caption{V4, Do the four leagues shoot differently? (screenshot from the Tableau dashboard).}\label{fig:v4}\end{figure}
+\textbf{What.} Key: shot trait (6 measures as categories) x league (categorical, 4). Value: share of the league's shots with the trait (quantitative 0-1).
+
+\textbf{Why.} \{Compare, distributions\} of shot profiles between leagues (O1).
+
+\textbf{How.} Cleveland dot plot: point marks on a shared horizontal position scale, colour hue = league (identity channel). It ignores the league parameter so the comparison is always visible; hovering a league highlights it on the page.
+
+\textbf{Insight.} Serie A is distinct: the fewest shots inside the box (53\% vs 61\% in La Liga) and the most shots under pressure (32\% vs 20\%), consistent with deep, compact defending. Counter-attacks supply under 5\% of shots in every league.
+
+\subsection{V5: Whose league table lies the most?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Dumbbell chart of actual vs expected points for the clubs with the largest gaps.}]{V5_2_Skill_or_Luck}\caption{V5, Whose league table lies the most? (screenshot from the Tableau dashboard).}\label{fig:v5}\end{figure}
+\textbf{What.} Key: team (categorical). Values: actual points and expected points (quantitative, sequential) and their gap (diverging). Top N parameter.
+
+\textbf{Why.} \{Identify, outliers\} and \{compare\} each club's result with the result its chances deserved (O2).
+
+\textbf{How.} Dumbbell chart: two point marks per team on one position axis joined by a line, colour = actual (dark) vs expected (orange), label = signed gap. Teams are the Top N (parameter) by absolute gap, sorted by the gap.
+
+\textbf{Insight.} Leicester City won the title with 81 points from 66.2 expected (+14.8), only the 4th-best expected total in England. Atletico and Real Madrid also over-performed by about 15 points. Toulouse is the mirror image: 40 points from 60.1 expected (-20.1), the 3rd-best chance quality in Ligue 1 but 17th in the table. Implication: one season's table should not decide a manager's job.
+
+\subsection{V6: Attack vs defence}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Scatter plot of xG created vs xG conceded per match, one dot per team.}]{V6_2_Skill_or_Luck}\caption{V6, Attack vs defence (screenshot from the Tableau dashboard).}\label{fig:v6}\end{figure}
+\textbf{What.} Key: team. Values: xG created and conceded per match (quantitative), points per match (size), league (categorical).
+
+\textbf{Why.} \{Identify, clusters and extremes\} in the two-dimensional space of attack and defence quality (O2).
+
+\textbf{How.} Scatter plot with the y axis reversed so 'up' is always better, median reference lines splitting four quadrants, colour = league, size = points per match. Clicking a team sets the Team parameter for V8 (a parameter action) and filters V7 to its players.
+
+\textbf{Insight.} Barcelona create the most (2.41 xG per match) and Juventus concede the least (0.59); PSG, Barcelona and Juventus sit deep in the top-right quadrant. Leicester created plenty (1.74 xG per match) but conceded an ordinary 1.21, close to the median: its title owed much to conceding 36 goals from 46.1 xG against.
+
+\subsection{V7: Clinical finisher or lucky streak?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Funnel-style scatter of player finishing z-scores against shots, with reference lines at plus and minus 1.96.}]{V7_2_Skill_or_Luck}\caption{V7, Clinical finisher or lucky streak? (screenshot from the Tableau dashboard).}\label{fig:v7}\end{figure}
+\textbf{What.} Items: players with at least N non-penalty shots (parameter). Values: shots (quantitative) and finishing z-score = (goals - npxG) / sqrt(sum xG(1 - xG)), the standardised gap under the null hypothesis that the player finishes like an average shooter.
+
+\textbf{Why.} \{Identify, outliers\} beyond the variation expected by chance, the question a recruitment scout must answer (O2).
+
+\textbf{How.} A standardised funnel plot ~\cite{spiegelhalter2005}: point marks, x = shots, y = z-score, reference lines at $\pm$1.96 (95\%), colour = verdict (clinical / within the luck band / wasteful), labels only on significant players. Clicking a player opens a web search for them.
+
+\textbf{Insight.} Of 420 players with 30+ non-penalty shots, 29 finish significantly above xG, where chance alone would place about 10.5, and only 3 below. Bale (z = 3.9), Ibrahimovic and Suarez lead. The asymmetry suggests both real finishing skill at the elite level and survivorship (poor finishers lose minutes); most 'hot' strikers sit inside the band.
+
+\subsection{V8: The season race}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Two cumulative lines, actual points above expected points, for Leicester City.}]{V8_2_Skill_or_Luck}\caption{V8, The season race (screenshot from the Tableau dashboard).}\label{fig:v8}\end{figure}
+\textbf{What.} Key: match number 1-38 (ordinal, sequential). Values: cumulative points and cumulative expected points (quantitative) for one team.
+
+\textbf{Why.} \{Discover, trend\} of over- or under-performance through the season for the selected team (O2).
+
+\textbf{How.} Two line marks on a shared position axis (lines suit the ordered key), colour = actual vs expected. The team comes from the Team parameter or from a click in V6.
+
+\textbf{Insight.} Leicester's gap was already +9.3 points at the halfway mark and widened steadily to +14.8: not one lucky spell but a season-long run of out-finishing and out-keeping its chances.
+
+\subsection{V9: When are goals scored?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Four rows of line charts showing goals and xG by 5-minute window.}]{V9_3_Time_Score_and_Venue}\caption{V9, When are goals scored? (screenshot from the Tableau dashboard).}\label{fig:v9}\end{figure}
+\textbf{What.} Key: 5-minute window (ordinal, 20 levels including the two stoppage-time bins) x league. Values: goals and xG (quantitative).
+
+\textbf{Why.} \{Discover, trend\} of scoring through the match and \{compare\} actual with expected goals per window (O3).
+
+\textbf{How.} Small multiples: one row per league with a shared x axis, two line marks per row (goals dark, xG orange).
+
+\textbf{Insight.} Scoring rises after half-time and peaks in the 80-84 window; 23\% of non-penalty goals arrive in the last 15 minutes plus stoppage time against 13\% in the first 15. Goals track xG within about 15 per window, except minutes 80-84, which produced 239 goals from 203 xG: late in the match tired defenders concede more from the same chances.
+
+\subsection{V10: Do teams attack more when they are losing?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Line chart of xG per 90 minutes across trailing, level and leading, one line per league.}]{V10_3_Time_Score_and_Venue}\caption{V10, Do teams attack more when they are losing? (screenshot from the Tableau dashboard).}\label{fig:v10}\end{figure}
+\textbf{What.} Key: game state (ordinal: trailing < level < leading) x league. Value: xG per 90 minutes in that state, exposure-adjusted from the minutes each team spent in each state.
+
+\textbf{Why.} \{Discover, trend\} and \{compare\} attacking output across game states (O3).
+
+\textbf{How.} Line marks across the three ordered states, colour = league, labels = values. Rates are per 90 minutes in the state, so leaders are not penalised for leading less often.
+
+\textbf{Insight.} Trailing teams take more shots (12.8 vs 11.0 per 90) but from worse positions (0.093 vs 0.118 xG per shot); leading teams create the most xG per 90 (1.30 vs 1.19) by countering into space. Part of the effect is selection: stronger teams lead more often.
+
+\subsection{V11: Where is home advantage strongest?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Map of Western Europe with a circle per club coloured by home advantage.}]{V11_3_Time_Score_and_Venue}\caption{V11, Where is home advantage strongest? (screenshot from the Tableau dashboard).}\label{fig:v11}\end{figure}
+\textbf{What.} Items: clubs located at their home stadium (geographic, latitude/longitude from OpenStreetMap). Value: home minus away points per match (quantitative, diverging around 0).
+
+\textbf{Why.} \{Locate, extremes\} of home advantage and \{compare\} leagues (O3).
+
+\textbf{How.} Symbol map: circle marks at stadium coordinates, colour = diverging orange-blue map centred at 0 (blue = better at home). Clicking a club filters the rest of the page to its matches.
+
+\textbf{Insight.} Home advantage is near universal (home 1.60 vs away 1.14 points per match) and largest in La Liga (+0.62) and smallest in the Premier League (+0.32) ~\cite{pollard1986}. Sevilla earned 2.26 points per home match but 0.47 away; 7 clubs, led by Marseille, did better away from home.
+
+\subsection{V12: Does scoring change as the season goes on?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Line chart of goals per match by four-week block, one line per league.}]{V12_3_Time_Score_and_Venue}\caption{V12, Does scoring change as the season goes on? (screenshot from the Tableau dashboard).}\label{fig:v12}\end{figure}
+\textbf{What.} Key: blocks of four matchweeks (ordinal) x league. Value: goals per match (quantitative).
+
+\textbf{Why.} \{Discover, trend\} across the season (O3).
+
+\textbf{How.} Line marks over the ordered key, colour = league; four-week blocks smooth week-to-week noise without table calculations.
+
+\textbf{Insight.} Scoring drifts upwards in spring, most clearly in Ligue 1 (2.39 goals per match in weeks 1-10 vs 2.75 in weeks 29-38). The weekly correlation is weak (r = 0.20), so the trend is suggestive rather than strong; end-of-season matches with nothing at stake are a plausible cause.
+
+\subsection{V13: Does the side that creates more win?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Stacked bars showing the result for the xG winner by margin band.}]{V13_4_Strength_Markets_and_Style}\caption{V13, Does the side that creates more win? (screenshot from the Tableau dashboard).}\label{fig:v13}\end{figure}
+\textbf{What.} Key: xG margin band (ordinal, 5 levels). Value: share of matches the xG winner won, drew or lost (part-to-whole, categorical colour).
+
+\textbf{Why.} \{Identify, correlation\} between chance dominance and result (O4).
+
+\textbf{How.} 100\% stacked horizontal bars, colour = verdict (blue won, grey draw, orange lost), labels = shares. Clicking a band filters V14 and V15.
+
+\textbf{Insight.} The side with more xG wins only 56\% of all matches. When the margin is under 0.5 xG it wins 41\% and loses 28\%, close to a coin toss; with a margin of 2 xG or more it wins 83\% and loses only 3\%.
+
+\subsection{V14: Does pre-match strength decide who creates the chances?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Box plots of home xG share by Elo gap band.}]{V14_4_Strength_Markets_and_Style}\caption{V14, Does pre-match strength decide who creates the chances? (screenshot from the Tableau dashboard).}\label{fig:v14}\end{figure}
+\textbf{What.} Key: pre-match Elo gap band (ordinal, -400 to +400). Value: home share of the match's xG (quantitative 0-1), one item per match.
+
+\textbf{Why.} \{Identify, correlation\} between strength and chance share and \{summarize, distribution\} within each band (O4).
+
+\textbf{How.} Box plots over jittered point marks (one per match), y fixed to 0-1. Box plots show median, quartiles and spread so overlap between bands is visible.
+
+\textbf{Insight.} Median home xG share rises from 19\% when the home side is 400 Elo points weaker to 77\% when it is 400 points stronger (r = 0.50), but the boxes overlap widely: strength sets the expectation, not the match.
+
+\subsection{V15: Did the betting market see it coming?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Scatter plot of market vs xG win probability coloured by result.}]{V15_4_Strength_Markets_and_Style}\caption{V15, Did the betting market see it coming? (screenshot from the Tableau dashboard).}\label{fig:v15}\end{figure}
+\textbf{What.} Items: matches. Values: pre-match market probability of a home win (Pinnacle closing odds, margin removed) and post-match probability implied by the shots (quantitative 0-1); result (categorical).
+
+\textbf{Why.} \{Identify, correlation\} between expectation before and evidence after the match (O4).
+
+\textbf{How.} Scatter plot on two 0-1 position axes with average reference lines; colour = result (blue home win, grey draw, orange away win).
+
+\textbf{Insight.} The two agree only moderately (r = 0.54). Heavy home favourites (market 70\%+, n = 148) won 85\%, above the 79\% the market implied. Orange dots in the top-right corner are true upsets in which the favourite also out-created its opponent.
+
+\subsection{V16: Style map: who keeps the ball, who presses?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Scatter plot of possession vs PPDA, one dot per team.}]{V16_4_Strength_Markets_and_Style}\caption{V16, Style map: who keeps the ball, who presses? (screenshot from the Tableau dashboard).}\label{fig:v16}\end{figure}
+\textbf{What.} Key: team. Values: possession (share of passes) and PPDA (opponent passes allowed per defensive action in the opponent's 60\%; lower = more pressing), points per match (size), league (categorical).
+
+\textbf{Why.} \{Identify, clusters\} of playing style and \{identify, correlation\} between style and success (O4).
+
+\textbf{How.} Scatter plot with the PPDA axis reversed (intense pressing at the top), median reference lines, colour = league, size = points per match, team labels.
+
+\textbf{Insight.} Possession goes with pressing (r = -0.58) and with points (r = 0.65); Barcelona and PSG combine the most possession with intense pressing. Leicester is the exception again: 42\% possession, 18th of 20 in England, a counter-attacking champion.
+
+\section{Discussion and Future Work}
+\subsection{Strengths}
+\begin{itemize}[leftmargin=*,itemsep=1pt]\item The data are complete for four leagues and validated end to end (every score rebuilt, every join checked), so the views are trustworthy.\item Expected values (xG, xPts, z-scores) and exposure-adjusted rates turn noisy counts into fair comparisons, which is exactly the stakeholders' need.\item Idioms follow the key types: lines only for ordered keys, dumbbells, dot plots and box plots for comparisons, a real pitch for spatial data.\item Interaction is linked across all six data sources through shared parameters, and a parameter action connects the scatter to the season race.\end{itemize}
+\subsection{Weaknesses and limitations}
+\begin{itemize}[leftmargin=*,itemsep=1pt]\item xG is StatsBomb's proprietary model; it does not include the shooter's skill or the goalkeeper, so 'luck' partly includes finishing and keeping quality.\item One season only: skill estimates (V7) would be more reliable over several seasons; StatsBomb's open data has no other complete season for these leagues.\item Elo ratings are computed within each league, so they compare clubs inside a league but not across leagues; market probabilities fill that gap.\item Game-state results mix tactics with selection (strong teams lead more often); V10 adjusts for exposure but not for team strength.\item The xG-based win probability in V15 is measured after the match, so it is evidence, not a competing forecast.\end{itemize}
+\subsection{Lessons learned}
+\begin{itemize}[leftmargin=*,itemsep=1pt]\item Most of the effort was data work: event JSON had to be flattened, re-scored and validated before any chart was honest.\item Definitions matter: StatsBomb tags whole possessions 'From Throw In' or 'From Free Kick', which first labelled 40\% of all xG as set-piece xG; restricting to direct set pieces gives a defensible 19\%.\item Stoppage time must be handled explicitly, and rates must be divided by exposure, or the most natural charts mislead.\item Building the workbook from code made every view reproducible but required learning Tableau's XML (background images, parameter actions).\end{itemize}
+\subsection{Future work}
+\begin{itemize}[leftmargin=*,itemsep=1pt]\item Add StatsBomb 360 freeze-frame data (available for later tournaments) to model space and defensive shape around each shot.\item Extend to several seasons to separate repeatable finishing skill from variance with shrinkage estimates.\item Train our own transparent xG model and show its uncertainty, and add passing networks for style analysis.\end{itemize}
+\section{Individual Contribution}
+\begin{table}[tb]\caption{Who did what. Each member designed and built the views listed and wrote their What-Why-How descriptions.}\label{tab:contrib}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{p{0.25\columnwidth}p{0.40\columnwidth}p{0.35\columnwidth}}\toprule
+\textbf{Member} & \textbf{Visualizations} & \textbf{Other work} \\
+\midrule
+Ahmed Ashraf & Dashboard 1 (V1-V4); V13 better-side bars, V16 style map & Data pipeline: download, cleaning, joins, Elo, geocoding \\
+Muhammad Abdullah & Dashboard 2 (V5-V8); V14 Elo box plots & EDA figures, Task 2 slides, demo script \\
+Zaid Abassi & Dashboard 3 (V9-V12); V15 market scatter & VGTC report write-up, final slides \\
+\bottomrule\end{tabular}\end{table}
+All members reviewed each other's views against the course's expressiveness and effectiveness principles, checked every number against the pipeline's statistics files and rehearsed the ten-minute demonstration together.
+
+\section{Conclusion}
+Beyond the Scoreline turns 5,321,459 raw events from 1,517 matches into four linked dashboards that let football's domain experts look beyond the scoreline. The tool shows where goals really come from, that the 2015/16 table rewarded Leicester City by 15 points more than its chances deserved and punished Toulouse by 20, that genuine finishing skill is rarer than goal tallies suggest, that matches open up late and that home advantage, strength and style all shape chance quality without deciding single matches. For analysts, scouts and journalists the message is the same: judge processes by expected values, and treat one season of results with caution.
+
+\bibliographystyle{abbrv-doi-hyperref}
+\bibliography{references}
+\end{document}
