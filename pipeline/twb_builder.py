@@ -672,6 +672,12 @@ class Dash:
               f"<format attr=\"padding\" value=\"{pad}\" /><format attr=\"background-color\" value={q(bg)} /></zone-style>")
         self.zones.append(f"<zone {self._xy(x, y, w, h)} id={q(self.nid())} type-v2=\"text\"><formatted-text>{runs_xml}</formatted-text>{zs}</zone>")
 
+    def rule(self, x, y, w, h, color):
+        """A solid colour bar (blank zone, no margin): the football pages' pitch-green top rule."""
+        self.zones.append(f"<zone {self._xy(x, y, w, h)} id={q(self.nid())} type-v2=\"empty\"><zone-style>"
+                          f"<format attr=\"background-color\" value={q(color)} /><format attr=\"margin\" value=\"0\" />"
+                          f"<format attr=\"padding\" value=\"0\" /></zone-style></zone>")
+
     def param(self, pid, x, y, w, h, mode="compact"):
         self.params.add(pid)
         self.zones.append(f"<zone {self._xy(x, y, w, h)} id={q(self.nid())} mode={q(mode)} param={q('[Parameters].[' + pid + ']')} type-v2=\"paramctrl\">"

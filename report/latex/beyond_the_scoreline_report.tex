@@ -1,5 +1,4 @@
 \documentclass[journal]{vgtc}
-\let\ifpdf\relax
 \onlineid{0}
 \vgtccategory{Application}
 \title{Beyond the Scoreline: Visualizing Chance Quality, Luck and Style in Europe's Top Four Football Leagues, 2015/16}
@@ -11,12 +10,13 @@
 \keywords{Football analytics, expected goals, sports visualization, visual analytics, dashboard design, What-Why-How framework, Tableau}
 \teaser{
   \centering
-  \includegraphics[width=\linewidth, alt={The Start Here page of the Beyond the Scoreline Tableau workbook.}]{Start_Here}
+  \includegraphics[width=\linewidth, alt={The Kick-off page of the Beyond the Scoreline Tableau workbook.}]{Kick-off}
   \caption{The workbook opens on a guide page that states the question, the stakeholders, how to use the shared controls and the data sources.}
   \label{fig:teaser}
 }
 \graphicspath{{figures/}}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{mathptmx}
 \usepackage{enumitem}
 \begin{document}
@@ -27,7 +27,7 @@ Professional football clubs, scouts and the media increasingly judge teams and p
 We build one visual analytics tool that answers these questions from a single consistent data model. Following Munzner's nested model ~\cite{munzner2014}, we first characterise the domain and stakeholders, then abstract the data (What) and the tasks (Why), and only then choose encodings and interactions (How). The contributions are: (1) a reproducible pipeline that turns semi-structured event JSON and three external sources into five analysis-ready tables plus pre-computed parallel-set, network and radar geometry; (2) five task abstractions expressed as \{action, target\} pairs; (3) five linked Tableau dashboards with nineteen visualizations, nine shared parameters and filter, highlight, parameter, URL and drill-down interactions; and (4) evidence-based insights for each stakeholder.
 
 \subsection{Data Sources and Size}
-\begin{table}[tb]\caption{The datasets combined in the project. The main table holds one row per shot.}\label{tab:data}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{p{0.33\columnwidth}p{0.20\columnwidth}p{0.24\columnwidth}p{0.23\columnwidth}}\toprule
+\begin{table}[tb]\caption{The datasets combined in the project. The main table holds one row per shot.}\label{tab:data}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.330\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.200\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.240\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.230\columnwidth-2\tabcolsep\relax}}\toprule
 \textbf{Dataset (provider)} & \textbf{Grain} & \textbf{Size used} & \textbf{Role} \\
 \midrule
 Events ~\cite{statsbomb} & on-ball event & 5,321,459 events & Main: shots extracted \\
@@ -39,7 +39,7 @@ Stadium geocodes ~\cite{osm} & stadium & 77 & Home-advantage map \\
 The main dataset is the shot table: 37,888 shots (rows) with 59 attributes, comfortably above the course minimum of 5,000 records and 8-10 attributes. It covers all 380 matches of the Premier League, La Liga and Serie A and 377 of the 380 Ligue 1 matches (StatsBomb omits three), 80 clubs and 2,176 players. Supporting tables hold matches (76 attributes), team-matches (3,034 rows), game-state exposure (9,102 rows) and players (2,328 player-team rows).
 
 \subsection{Data Abstraction}
-\begin{table}[tb]\caption{Data abstraction of the main attributes: type and ordering direction.}\label{tab:abstraction}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{p{0.46\columnwidth}p{0.30\columnwidth}p{0.24\columnwidth}}\toprule
+\begin{table}[tb]\caption{Data abstraction of the main attributes: type and ordering direction.}\label{tab:abstraction}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.460\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.300\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.240\columnwidth-2\tabcolsep\relax}}\toprule
 \textbf{Attribute(s)} & \textbf{Type} & \textbf{Ordering} \\
 \midrule
 shot\_id, match\_id & Categorical key & - \\
@@ -64,32 +64,32 @@ The raw data are semi-structured JSON: 5,321,459 events of 33 types, each with t
 \subsection{Exploratory Analysis and Task Abstraction}
 Exploratory analysis (Task 2) showed that goals concentrate close to goal, that every league scored more goals than its xG (La Liga 2.74 vs 2.58 per match, Ligue 1 2.52 vs 2.32 per match, Premier League 2.70 vs 2.56 per match, Serie A 2.58 vs 2.42 per match; own goals and rebounds explain part of the gap), that home sides win 44\% of matches, and that team points and expected points correlate at r = 0.89, with Leicester City and Toulouse as the clearest anomalies. These findings led to five objectives, each served by one dashboard:
 
-\begin{table}[tb]\caption{Task abstraction: five objectives expressed as \{action, target\}.}\label{tab:tasks}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{p{0.56\columnwidth}p{0.28\columnwidth}p{0.16\columnwidth}}\toprule
+\begin{table}[tb]\caption{Task abstraction: five objectives expressed as \{action, target\}.}\label{tab:tasks}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.560\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.280\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.160\columnwidth-2\tabcolsep\relax}}\toprule
 \textbf{Objective \{action, target\}} & \textbf{Stakeholders} & \textbf{Views} \\
 \midrule
-O1 Locate and discover where high-quality chances occur and which chance types convert & Coaches, analysts & V1-V4 \\
-O2 Identify and compare outliers: results vs expected goals and points (skill or luck?) & Scouts, analysts, journalists & V5-V8 \\
-O3 Discover trends over the match minute, game state, venue and season & Coaching staff & V9-V12 \\
-O4 Identify correlations of chance quality with results, strength, market odds and style & Analysts, journalists & V13-V16 \\
-O5 Explore the topology of one club's passing network and summarize its style against its league & Coaches, opposition scouts & V17-V19 \\
+O1 Locate and discover where high-quality chances occur and which chance types convert & Coaches, analysts & C1-C4 \\
+O2 Identify and compare outliers: results vs expected goals and points (skill or luck?) & Scouts, analysts, journalists & L1-L4 \\
+O3 Discover trends over the match minute, game state, venue and season & Coaching staff & S1-S4 \\
+O4 Identify correlations of chance quality with results, strength, market odds and style & Analysts, journalists & M1-M4 \\
+O5 Explore the topology of one club's passing network and summarize its style against its league & Coaches, opposition scouts & A1-A3 \\
 \bottomrule\end{tabular}\end{table}
 \section{Visualization Design and Insights}
 The Tableau workbook (Fig. 1) opens on a guide page and contains five dashboards of three or four views each, laid out as a 2 x 2 grid (or a large view plus two or three) to stay within four plus or minus one chunks per page, read top-to-bottom and left-to-right. Four parameters are shared by every page (league, first and last matchweek, venue, include/exclude penalties), implemented as calculated boolean filters so that one control drives all nine data sources ~\cite{stolte2002}. KPI tiles above each dashboard summarise the current selection. Each colour has one meaning on every page: dark navy = what actually happened (goals, points), teal = what the xG model expected, blue versus red = better versus worse for the side in question (won/lost, home/away, clinical/wasteful), gold = neutral (draw, inside the luck band). The four league hues (purple, ochre, green, magenta) were chosen by search to stay clear of that blue and red; simulated deuteranopia, protanopia and tritanopia ~\cite{machado2009} keep every pair at least 23.8 CIELAB units apart, safer than the Okabe-Ito subset ~\cite{okabe2008} we started from (17). In every view the most important attribute is mapped to position on a common scale, the most accurate channel ~\cite{cleveland1984}.
 
 The idiom follows the data type rather than habit. Multivariate categorical flows (delivery, phase, body part, outcome of each shot) get parallel sets; a part-to-whole question over 80 clubs gets a treemap; eight quantitative style attributes per club get parallel coordinates and, for one club against its league, the same axes in radial orientation; and the passing data, a weighted directed graph, is shown twice: as a node-link diagram on the pitch (where the nodes' positions are themselves data) and as an adjacency matrix (which shows every pair and the direction of each pass without edge crossings). Tableau has none of these marks, so their geometry (ribbons, polygons, lines, pitch markings) is computed in the Python pipeline and drawn with polygon and line marks; the rows keep their filter keys, so the shared controls still work.
 
-\subsection{V1: Where do shots become goals?}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Heat map of shot conversion on a drawn half pitch, darkest in front of goal.}]{V1_1_Where_Goals_Come_From}\caption{V1, Where do shots become goals? (screenshot from the Tableau dashboard).}\label{fig:v1}\end{figure}
+\subsection{C1: Where do shots become goals?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Heat map of shot conversion on a drawn half pitch, darkest in front of goal.}]{C1_Chances}\caption{C1, Where do shots become goals? (screenshot from the Tableau dashboard).}\label{fig:c1}\end{figure}
 \textbf{What.} Items: shots, aggregated into 4 x 4 yard cells of the attacking half (spatial keys x, y). Value: conversion rate (quantitative, sequential), switchable by a parameter to shot count, xG per shot or goals minus xG per 100 shots. Cells with fewer than 10 shots are filtered out.
 
 \textbf{Why.} \{Locate, distribution\} and \{discover, features\}: where on the pitch shots are taken and where they are scored (O1).
 
-\textbf{How.} Square marks positioned on the real pitch geometry (a drawn pitch is mapped as a Tableau background image to the StatsBomb coordinates), colour = a sequential cream-to-dark-red heat scale. Interaction: filtered by clicking a club in V4, tooltips show shots, goals, conversion, xG per shot and goals - xG.
+\textbf{How.} Square marks positioned on the real pitch geometry (a drawn pitch is mapped as a Tableau background image to the StatsBomb coordinates), colour = a sequential cream-to-dark-red heat scale. Interaction: filtered by clicking a club in C4, tooltips show shots, goals, conversion, xG per shot and goals - xG.
 
 \textbf{Insight.} Goals are a close-range phenomenon: shots from the six-yard box convert 30\%, central-box shots 15\%, but edge-of-box and outside shots only 3.9\%. 42\% of non-penalty shots come from outside the box and produce only 15\% of goals: a coaching implication is that recycling possession beats a speculative shot.
 
-\subsection{V2: Can we trust xG?}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Calibration plot with dots following the diagonal line.}]{V2_1_Where_Goals_Come_From}\caption{V2, Can we trust xG? (screenshot from the Tableau dashboard).}\label{fig:v2}\end{figure}
+\subsection{C2: Can we trust xG?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Calibration plot with dots following the diagonal line.}]{C2_Chances}\caption{C2, Can we trust xG? (screenshot from the Tableau dashboard).}\label{fig:c2}\end{figure}
 \textbf{What.} Items: shots grouped into 11 xG bands (ordinal). Attributes: mean predicted xG and observed goal rate (quantitative, 0-1), shot count.
 
 \textbf{Why.} \{Compare, similarity\} between prediction and outcome: a calibration check that justifies using xG as the yardstick for every later view.
@@ -98,8 +98,8 @@ The idiom follows the data type rather than habit. Multivariate categorical flow
 
 \textbf{Insight.} The dots lie on the diagonal; the largest gap in any band is 4.3 percentage points. Over the season, non-penalty shots produced 3,569 goals from 3433 xG. xG is therefore a fair, unbiased baseline at the aggregate level, although it cannot say which individual shots will go in.
 
-\subsection{V3: How does a chance become a goal? Parallel sets}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Parallel sets with four axes (delivery, phase, body part, outcome) joined by ribbons, goal ribbons in red.}]{V3_1_Where_Goals_Come_From}\caption{V3, How does a chance become a goal? Parallel sets (screenshot from the Tableau dashboard).}\label{fig:v3}\end{figure}
+\subsection{C3: How does a chance become a goal? Parallel sets}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Parallel sets with four axes (delivery, phase, body part, outcome) joined by ribbons, goal ribbons in red.}]{C3_Chances}\caption{C3, How does a chance become a goal? Parallel sets (screenshot from the Tableau dashboard).}\label{fig:c3}\end{figure}
 \textbf{What.} Items: shots. Four categorical attributes per shot: delivery (assist type, 7 levels), phase of play (open play, counter-attack, set piece, penalty), body part (3) and outcome (goal, saved, blocked, off target). Value: shot count for every combination of adjacent levels.
 
 \textbf{Why.} \{Discover, dependencies\} between categorical attributes and \{trace, paths\} from how a chance is created to how it ends (O1).
@@ -108,18 +108,18 @@ The idiom follows the data type rather than habit. Multivariate categorical flow
 
 \textbf{Insight.} Of 37,488 non-penalty shots, only 9.5\% are goals and a quarter (25\%) never reach the goalkeeper. Relative to its category, the red ribbon is thickest from through balls, which convert 30.6\% although they are only 3.1\% of shots, and from cut-backs (14.7\%); ground passes, the most common delivery (31\%), convert only 6.4\%. 48\% of crossed chances are headers, which convert 12.1\% against 16.7\% when the cross is met with a foot. Counter-attacks convert 15.5\%, well above open play (9.6\%) and set pieces (7.4\%).
 
-\subsection{V4: Who creates the chances? Treemap}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Treemap of 80 clubs sized by expected goals, coloured by league.}]{V4_1_Where_Goals_Come_From}\caption{V4, Who creates the chances? Treemap (screenshot from the Tableau dashboard).}\label{fig:v4}\end{figure}
+\subsection{C4: Who creates the chances? Treemap}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Treemap of 80 clubs sized by expected goals, coloured by league.}]{C4_Chances}\caption{C4, Who creates the chances? Treemap (screenshot from the Tableau dashboard).}\label{fig:c4}\end{figure}
 \textbf{What.} Items: the 80 clubs, each with one quantitative value (season xG, the sum over its shots) and one categorical attribute (league).
 
 \textbf{Why.} \{Summarize, distribution\} and \{compare\} each club's part of the whole: how concentrated is chance creation (O1).
 
-\textbf{How.} Treemap: area = xG, colour hue = league (the same league colours as every other page), label = a broadcast-style 3-letter club code. A first version nested clubs inside their leagues, but in a 700-pixel zone the squarified layout gave the largest clubs thin slivers that Tableau cannot label, so we kept a single level and let colour carry the league. Clicking a club filters the pitch, V2 and the KPI tiles to it.
+\textbf{How.} Treemap: area = xG, colour hue = league (the same league colours as every other page), label = a broadcast-style 3-letter club code. A first version nested clubs inside their leagues, but in a 700-pixel zone the squarified layout gave the largest clubs thin slivers that Tableau cannot label, so we kept a single level and let colour carry the league. Clicking a club filters the pitch, C2 and the KPI tiles to it.
 
 \textbf{Insight.} Barcelona (76 non-penalty xG), Real Madrid (74) and Paris Saint-Germain (71) are the largest blocks; the top ten clubs create 18\% of all chances (an even split would be 12.5\%) and the biggest creator 3 times as much as the smallest (Bastia, 25). The four leagues contribute almost equal areas (La Liga 26\%, Ligue 1 23\%, Premier League 26\%, Serie A 24\%), so the inequality is between clubs, not between leagues.
 
-\subsection{V5: Whose league table lies the most?}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Dumbbell chart of actual vs expected points for the clubs with the largest gaps.}]{V5_2_Skill_or_Luck}\caption{V5, Whose league table lies the most? (screenshot from the Tableau dashboard).}\label{fig:v5}\end{figure}
+\subsection{L1: Whose league table lies the most?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Dumbbell chart of actual vs expected points for the clubs with the largest gaps.}]{L1_Luck}\caption{L1, Whose league table lies the most? (screenshot from the Tableau dashboard).}\label{fig:l1}\end{figure}
 \textbf{What.} Key: team (categorical). Values: actual points and expected points (quantitative, sequential) and their gap (diverging). Top N parameter.
 
 \textbf{Why.} \{Identify, outliers\} and \{compare\} each club's result with the result its chances deserved (O2).
@@ -128,18 +128,18 @@ The idiom follows the data type rather than habit. Multivariate categorical flow
 
 \textbf{Insight.} Leicester City won the title with 81 points from 66.2 expected (+14.8), only the 4th-best expected total in England. Atletico and Real Madrid also over-performed by about 15 points. Toulouse is the mirror image: 40 points from 60.1 expected (-20.1), the 3rd-best chance quality in Ligue 1 but 17th in the table. Implication: one season's table should not decide a manager's job.
 
-\subsection{V6: Attack vs defence}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Scatter plot of xG created vs xG conceded per match, one dot per team.}]{V6_2_Skill_or_Luck}\caption{V6, Attack vs defence (screenshot from the Tableau dashboard).}\label{fig:v6}\end{figure}
+\subsection{L2: Attack vs defence}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Scatter plot of xG created vs xG conceded per match, one dot per team.}]{L2_Luck}\caption{L2, Attack vs defence (screenshot from the Tableau dashboard).}\label{fig:l2}\end{figure}
 \textbf{What.} Key: team. Values: xG created and conceded per match (quantitative), points per match (size), league (categorical).
 
 \textbf{Why.} \{Identify, clusters and extremes\} in the two-dimensional space of attack and defence quality (O2).
 
-\textbf{How.} Scatter plot with the y axis reversed so 'up' is always better, median reference lines splitting four quadrants, colour = league, size = points per match. Clicking a team sets the Team parameter for V8 (a parameter action) and filters V7 to its players.
+\textbf{How.} Scatter plot with the y axis reversed so 'up' is always better, median reference lines splitting four quadrants, colour = league, size = points per match. Clicking a team sets the Team parameter for L4 (a parameter action) and filters L3 to its players.
 
 \textbf{Insight.} Barcelona create the most (2.41 xG per match) and Juventus concede the least (0.59); PSG, Barcelona and Juventus sit deep in the top-right quadrant. Leicester created plenty (1.74 xG per match) but conceded an ordinary 1.21, close to the median: its title owed much to conceding 36 goals from 46.1 xG against.
 
-\subsection{V7: Clinical finisher or lucky streak?}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Funnel-style scatter of player finishing z-scores against shots, with reference lines at plus and minus 1.96.}]{V7_2_Skill_or_Luck}\caption{V7, Clinical finisher or lucky streak? (screenshot from the Tableau dashboard).}\label{fig:v7}\end{figure}
+\subsection{L3: Clinical finisher or lucky streak?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Funnel-style scatter of player finishing z-scores against shots, with reference lines at plus and minus 1.96.}]{L3_Luck}\caption{L3, Clinical finisher or lucky streak? (screenshot from the Tableau dashboard).}\label{fig:l3}\end{figure}
 \textbf{What.} Items: players with at least N non-penalty shots (parameter). Values: shots (quantitative) and finishing z-score = (goals - npxG) / sqrt(sum xG(1 - xG)), the standardised gap under the null hypothesis that the player finishes like an average shooter.
 
 \textbf{Why.} \{Identify, outliers\} beyond the variation expected by chance, the question a recruitment scout must answer (O2).
@@ -148,18 +148,18 @@ The idiom follows the data type rather than habit. Multivariate categorical flow
 
 \textbf{Insight.} Of 420 players with 30+ non-penalty shots, 29 finish significantly above xG, where chance alone would place about 10.5, and only 3 below. Bale (z = 3.9), Ibrahimovic and Suarez lead. The asymmetry suggests both real finishing skill at the elite level and survivorship (poor finishers lose minutes); most 'hot' strikers sit inside the band.
 
-\subsection{V8: The season race}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Two cumulative lines, actual points above expected points, for Leicester City.}]{V8_2_Skill_or_Luck}\caption{V8, The season race (screenshot from the Tableau dashboard).}\label{fig:v8}\end{figure}
+\subsection{L4: The season race}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Two cumulative lines, actual points above expected points, for Leicester City.}]{L4_Luck}\caption{L4, The season race (screenshot from the Tableau dashboard).}\label{fig:l4}\end{figure}
 \textbf{What.} Key: match number 1-38 (ordinal, sequential). Values: cumulative points and cumulative expected points (quantitative) for one team.
 
 \textbf{Why.} \{Discover, trend\} of over- or under-performance through the season for the selected team (O2).
 
-\textbf{How.} Two line marks on a shared position axis (lines suit the ordered key), colour = actual vs expected. The team comes from the Team parameter or from a click in V6.
+\textbf{How.} Two line marks on a shared position axis (lines suit the ordered key), colour = actual vs expected. The team comes from the Team parameter or from a click in L2.
 
 \textbf{Insight.} Leicester's gap was already +9.3 points at the halfway mark and widened steadily to +14.8: not one lucky spell but a season-long run of out-finishing and out-keeping its chances.
 
-\subsection{V9: When are goals scored?}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Four rows of line charts showing goals and xG by 5-minute window.}]{V9_3_Time_Score_and_Venue}\caption{V9, When are goals scored? (screenshot from the Tableau dashboard).}\label{fig:v9}\end{figure}
+\subsection{S1: When are goals scored?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Four rows of line charts showing goals and xG by 5-minute window.}]{S1_Match_Situation}\caption{S1, When are goals scored? (screenshot from the Tableau dashboard).}\label{fig:s1}\end{figure}
 \textbf{What.} Key: 5-minute window (ordinal, 20 levels including the two stoppage-time bins) x league. Values: goals and xG (quantitative).
 
 \textbf{Why.} \{Discover, trend\} of scoring through the match and \{compare\} actual with expected goals per window (O3).
@@ -168,8 +168,8 @@ The idiom follows the data type rather than habit. Multivariate categorical flow
 
 \textbf{Insight.} Scoring rises after half-time and peaks in the 80-84 window; 23\% of non-penalty goals arrive in the last 15 minutes plus stoppage time against 13\% in the first 15. Goals track xG within about 15 per window, except minutes 80-84, which produced 239 goals from 203 xG: late in the match tired defenders concede more from the same chances.
 
-\subsection{V10: Do teams attack more when they are losing?}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Line chart of xG per 90 minutes across trailing, level and leading, one line per league.}]{V10_3_Time_Score_and_Venue}\caption{V10, Do teams attack more when they are losing? (screenshot from the Tableau dashboard).}\label{fig:v10}\end{figure}
+\subsection{S2: Do teams attack more when they are losing?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Line chart of xG per 90 minutes across trailing, level and leading, one line per league.}]{S2_Match_Situation}\caption{S2, Do teams attack more when they are losing? (screenshot from the Tableau dashboard).}\label{fig:s2}\end{figure}
 \textbf{What.} Key: game state (ordinal: trailing < level < leading) x league. Value: xG per 90 minutes in that state, exposure-adjusted from the minutes each team spent in each state.
 
 \textbf{Why.} \{Discover, trend\} and \{compare\} attacking output across game states (O3).
@@ -178,8 +178,8 @@ The idiom follows the data type rather than habit. Multivariate categorical flow
 
 \textbf{Insight.} Trailing teams take more shots (12.8 vs 11.0 per 90) but from worse positions (0.093 vs 0.118 xG per shot); leading teams create the most xG per 90 (1.30 vs 1.19) by countering into space. Part of the effect is selection: stronger teams lead more often.
 
-\subsection{V11: Where is home advantage strongest?}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Map of Western Europe with a circle per club coloured by home advantage.}]{V11_3_Time_Score_and_Venue}\caption{V11, Where is home advantage strongest? (screenshot from the Tableau dashboard).}\label{fig:v11}\end{figure}
+\subsection{S3: Where is home advantage strongest?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Map of Western Europe with a circle per club coloured by home advantage.}]{S3_Match_Situation}\caption{S3, Where is home advantage strongest? (screenshot from the Tableau dashboard).}\label{fig:s3}\end{figure}
 \textbf{What.} Items: clubs located at their home stadium (geographic, latitude/longitude from OpenStreetMap). Value: home minus away points per match (quantitative, diverging around 0).
 
 \textbf{Why.} \{Locate, extremes\} of home advantage and \{compare\} leagues (O3).
@@ -188,8 +188,8 @@ The idiom follows the data type rather than habit. Multivariate categorical flow
 
 \textbf{Insight.} Home advantage is near universal (home 1.60 vs away 1.14 points per match) and largest in La Liga (+0.62) and smallest in the Premier League (+0.32) ~\cite{pollard1986}. Sevilla earned 2.26 points per home match but 0.47 away; 7 clubs, led by Marseille, did better away from home.
 
-\subsection{V12: Does scoring change as the season goes on?}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Line chart of goals per match by four-week block, one line per league.}]{V12_3_Time_Score_and_Venue}\caption{V12, Does scoring change as the season goes on? (screenshot from the Tableau dashboard).}\label{fig:v12}\end{figure}
+\subsection{S4: Does scoring change as the season goes on?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Line chart of goals per match by four-week block, one line per league.}]{S4_Match_Situation}\caption{S4, Does scoring change as the season goes on? (screenshot from the Tableau dashboard).}\label{fig:s4}\end{figure}
 \textbf{What.} Key: blocks of four matchweeks (ordinal) x league. Value: goals per match (quantitative).
 
 \textbf{Why.} \{Discover, trend\} across the season (O3).
@@ -198,18 +198,18 @@ The idiom follows the data type rather than habit. Multivariate categorical flow
 
 \textbf{Insight.} Scoring drifts upwards in spring, most clearly in Ligue 1 (2.39 goals per match in weeks 1-10 vs 2.75 in weeks 29-38). The weekly correlation is weak (r = 0.20), so the trend is suggestive rather than strong; end-of-season matches with nothing at stake are a plausible cause.
 
-\subsection{V13: Does the side that creates more win?}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Stacked bars showing the result for the xG winner by margin band.}]{V13_4_Strength_Markets_and_Style}\caption{V13, Does the side that creates more win? (screenshot from the Tableau dashboard).}\label{fig:v13}\end{figure}
+\subsection{M1: Does the side that creates more win?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Stacked bars showing the result for the xG winner by margin band.}]{M1_Markets_Style}\caption{M1, Does the side that creates more win? (screenshot from the Tableau dashboard).}\label{fig:m1}\end{figure}
 \textbf{What.} Key: xG margin band (ordinal, 5 levels). Value: share of matches the xG winner won, drew or lost (part-to-whole, categorical colour).
 
 \textbf{Why.} \{Identify, correlation\} between chance dominance and result (O4).
 
-\textbf{How.} 100\% stacked horizontal bars, colour = verdict (blue won, gold draw, red lost), labels = shares. Clicking a band filters V14 and V15.
+\textbf{How.} 100\% stacked horizontal bars, colour = verdict (blue won, gold draw, red lost), labels = shares. Clicking a band filters M2 and M3.
 
 \textbf{Insight.} The side with more xG wins only 56\% of all matches. When the margin is under 0.5 xG it wins 41\% and loses 28\%, close to a coin toss; with a margin of 2 xG or more it wins 83\% and loses only 3\%.
 
-\subsection{V14: Does pre-match strength decide who creates the chances?}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Box plots of home xG share by Elo gap band.}]{V14_4_Strength_Markets_and_Style}\caption{V14, Does pre-match strength decide who creates the chances? (screenshot from the Tableau dashboard).}\label{fig:v14}\end{figure}
+\subsection{M2: Does pre-match strength decide who creates the chances?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Box plots of home xG share by Elo gap band.}]{M2_Markets_Style}\caption{M2, Does pre-match strength decide who creates the chances? (screenshot from the Tableau dashboard).}\label{fig:m2}\end{figure}
 \textbf{What.} Key: pre-match Elo gap band (ordinal, -400 to +400). Value: home share of the match's xG (quantitative 0-1), one item per match.
 
 \textbf{Why.} \{Identify, correlation\} between strength and chance share and \{summarize, distribution\} within each band (O4).
@@ -218,8 +218,8 @@ The idiom follows the data type rather than habit. Multivariate categorical flow
 
 \textbf{Insight.} Median home xG share rises from 19\% when the home side is 400 Elo points weaker to 77\% when it is 400 points stronger (r = 0.50), but the boxes overlap widely: strength sets the expectation, not the match.
 
-\subsection{V15: Did the betting market see it coming?}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Scatter plot of market vs xG win probability coloured by result.}]{V15_4_Strength_Markets_and_Style}\caption{V15, Did the betting market see it coming? (screenshot from the Tableau dashboard).}\label{fig:v15}\end{figure}
+\subsection{M3: Did the betting market see it coming?}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Scatter plot of market vs xG win probability coloured by result.}]{M3_Markets_Style}\caption{M3, Did the betting market see it coming? (screenshot from the Tableau dashboard).}\label{fig:m3}\end{figure}
 \textbf{What.} Items: matches. Values: pre-match market probability of a home win (Pinnacle closing odds, margin removed) and post-match probability implied by the shots (quantitative 0-1); result (categorical).
 
 \textbf{Why.} \{Identify, correlation\} between expectation before and evidence after the match (O4).
@@ -228,62 +228,62 @@ The idiom follows the data type rather than habit. Multivariate categorical flow
 
 \textbf{Insight.} The two agree only moderately (r = 0.54). Heavy home favourites (market 70\%+, n = 148) won 85\%, above the 79\% the market implied. Red dots in the top-right corner are true upsets in which the favourite also out-created its opponent.
 
-\subsection{V16: Style DNA: parallel coordinates of every club}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Parallel coordinates with eight style axes and one line per club; Leicester City in dark navy.}]{V16_4_Strength_Markets_and_Style}\caption{V16, Style DNA: parallel coordinates of every club (screenshot from the Tableau dashboard).}\label{fig:v16}\end{figure}
+\subsection{M4: Style DNA: parallel coordinates of every club}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Parallel coordinates with eight style axes and one line per club; Leicester City in dark navy.}]{M4_Markets_Style}\caption{M4, Style DNA: parallel coordinates of every club (screenshot from the Tableau dashboard).}\label{fig:m4}\end{figure}
 \textbf{What.} Items: the 80 clubs. Eight quantitative attributes per club (possession, field tilt, pressing as PPDA, height of defensive actions, average pass length, crosses per match, non-penalty xG for and against per match), each recomputed as a season ratio for the current controls; league (categorical).
 
 \textbf{Why.} \{Discover, correlation\} between style attributes and \{identify, clusters and outliers\} of style across eight dimensions at once (O4).
 
-\textbf{How.} Parallel coordinates: one vertical axis per attribute, each min-max scaled from the lowest club (bottom) to the highest (top), with pressing and xG against flipped so that up always means more pressing and better defence; one line per club coloured by league. The selected club is drawn as a thick dark navy line on a second, synchronised axis so it is never hidden. Axis order puts related attributes next to each other, because only adjacent axes can be compared. Clicking a line loads that club into page 5 (parameter action).
+\textbf{How.} Parallel coordinates: one vertical axis per attribute, each min-max scaled from the lowest club (bottom) to the highest (top), with pressing and xG against flipped so that up always means more pressing and better defence; one line per club coloured by league. The selected club is drawn as a thick dark navy line on a second, synchronised axis so it is never hidden. Axis order puts related attributes next to each other, because only adjacent axes can be compared. Clicking a line loads that club into the Club Lab (parameter action).
 
 \textbf{Insight.} Lines run parallel between possession, field tilt and chances made (rank correlations with points 0.64, 0.66 and 0.64), and cross between possession and pass length (rho = -0.82): teams that keep the ball pass short. Pressing goes with a high line (rho = 0.68). Leicester's dark line is the outlier: 75th of 80 in possession but 9th in pass length and 11th in chances made, a direct counter-attacking champion.
 
-\subsection{V17: Who passes to whom? Passing network on the pitch}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Passing network of Leicester City drawn on a football pitch, Drinkwater at the centre.}]{V17_5_Team_Anatomy}\caption{V17, Who passes to whom? Passing network on the pitch (screenshot from the Tableau dashboard).}\label{fig:v17}\end{figure}
+\subsection{A1: Who passes to whom? Passing network on the pitch}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Passing network of Leicester City drawn on a football pitch, Drinkwater at the centre.}]{A1_Club_Lab}\caption{A1, Who passes to whom? Passing network on the pitch (screenshot from the Tableau dashboard).}\label{fig:a1}\end{figure}
 \textbf{What.} A network: nodes = the 14 most-used players of the selected club, positioned at their average location when passing or receiving (spatial); links = pairs, weighted by completed open-play passes between them in either direction over the season; node size = passes made plus received; position group (categorical). Computed from all on-ball events of the season.
 
 \textbf{Why.} \{Explore, topology\}: which players are the hubs and which channels the ball travels through, and \{compare\} clubs (O5).
 
-\textbf{How.} Node-link diagram on a pitch drawn from line geometry (StatsBomb coordinates, attacking left to right). Because positions carry meaning, a force-directed layout would discard information, so the pitch is the layout. Only the 30 heaviest links are drawn to avoid a hairball; link width = passes, node colour = position group. Hovering a player highlights him in V18.
+\textbf{How.} Node-link diagram on a pitch drawn from line geometry (StatsBomb coordinates, attacking left to right). Because positions carry meaning, a force-directed layout would discard information, so the pitch is the layout. Only the 30 heaviest links are drawn to avoid a hairball; link width = passes, node colour = position group. Hovering a player highlights him in A2.
 
 \textbf{Insight.} Leicester's network funnels through Danny Drinkwater, who takes part in 32\% of the passes among the 14 (the median hub across 80 clubs: 26\%), and the heaviest links run down the right towards Mahrez. Barcelona's is flatter (hub Sergio Busquets, 21\%) and carries twice the traffic: 16,658 passes among its 14 against Leicester's 8,341. Across clubs, network density goes with possession (rho = 0.76) and points (rho = 0.59), while dependence on one hub does not predict points (rho = 0.00).
 
-\subsection{V18: The same network as a matrix}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Matrix of passes between 14 Leicester players, darker cells for more passes.}]{V18_5_Team_Anatomy}\caption{V18, The same network as a matrix (screenshot from the Tableau dashboard).}\label{fig:v18}\end{figure}
-\textbf{What.} The same weighted graph as V17, but directed: rows = passer, columns = receiver (both the 14 players), cell value = completed open-play passes.
+\subsection{A2: The same network as a matrix}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Matrix of passes between 14 Leicester players, darker cells for more passes.}]{A2_Club_Lab}\caption{A2, The same network as a matrix (screenshot from the Tableau dashboard).}\label{fig:a2}\end{figure}
+\textbf{What.} The same weighted graph as A1, but directed: rows = passer, columns = receiver (both the 14 players), cell value = completed open-play passes.
 
-\textbf{Why.} \{Lookup and compare\} the strength and direction of every pair, including the weak pairs V17 hides (O5).
+\textbf{Why.} \{Lookup and compare\} the strength and direction of every pair, including the weak pairs A1 hides (O5).
 
 \textbf{How.} Adjacency matrix: square marks with sequential blue luminance and the count as a label. Rows and columns are ordered by average pitch position from the goalkeeper to the most advanced player, a domain ordering that places defenders' passes in the top-left block and attacking combinations bottom-right. Matrices scale to dense graphs and show direction without crossings, the classic trade-off against node-link.
 
-\textbf{Insight.} The strongest Leicester pair is Danny Drinkwater to Riyad Mahrez (261 passes), and the return pass, Mahrez to Drinkwater, is weaker (172): the matrix shows the direction that V17 averages away. Vardy receives most from Danny Drinkwater (129) and Marc Albrighton (121), while the goalkeeper starts only 3.8\% of the passes. Barcelona's busiest pair, Jordi Alba to Neymar, made 502 passes, about twice Leicester's.
+\textbf{Insight.} The strongest Leicester pair is Danny Drinkwater to Riyad Mahrez (261 passes), and the return pass, Mahrez to Drinkwater, is weaker (172): the matrix shows the direction that A1 averages away. Vardy receives most from Danny Drinkwater (129) and Marc Albrighton (121), while the goalkeeper starts only 3.8\% of the passes. Barcelona's busiest pair, Jordi Alba to Neymar, made 502 passes, about twice Leicester's.
 
-\subsection{V19: Style radar: one club against its league}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Radar plot with eight axes, Leicester City's polygon in deep blue over the outlines of the other Premier League clubs.}]{V19_5_Team_Anatomy}\caption{V19, Style radar: one club against its league (screenshot from the Tableau dashboard).}\label{fig:v19}\end{figure}
-\textbf{What.} The eight style attributes of V16 for the selected club and the other clubs of its league, each scaled between the lowest and highest of all 80 clubs.
+\subsection{A3: Style radar: one club against its league}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Radar plot with eight axes, Leicester City's polygon in deep blue over the outlines of the other Premier League clubs.}]{A3_Club_Lab}\caption{A3, Style radar: one club against its league (screenshot from the Tableau dashboard).}\label{fig:a3}\end{figure}
+\textbf{What.} The eight style attributes of M4 for the selected club and the other clubs of its league, each scaled between the lowest and highest of all 80 clubs.
 
 \textbf{Why.} \{Summarize\} one club's style and \{compare\} it with its league (O5).
 
-\textbf{How.} Radar (star) plot: the same axes as V16 in radial instead of parallel orientation, rings at the lowest, middle and highest club. The selected club is a filled deep-blue polygon, the other clubs of its league thin light-blue outlines. Radial layouts make a single profile easy to recognise as a shape but are worse than parallel axes for reading values, so V16 stays the view for comparison and V19 the view for one club.
+\textbf{How.} Radar (star) plot: the same axes as M4 in radial instead of parallel orientation, rings at the lowest, middle and highest club. The selected club is a filled deep-blue polygon, the other clubs of its league thin light-blue outlines. Radial layouts make a single profile easy to recognise as a shape but are worse than parallel axes for reading values, so M4 stays the view for comparison and A3 the view for one club.
 
 \textbf{Insight.} Leicester's polygon is a lopsided shape: long on pass length and chances made, short on possession and pressing; Barcelona's is the opposite, the largest shape in La Liga: 2nd of 80 in possession, 1st in field tilt and 1st in chances made.
 
 \section{Discussion and Future Work}
 \subsection{Strengths}
-\begin{itemize}[leftmargin=*,itemsep=1pt]\item The data are complete for four leagues and validated end to end (every score rebuilt, every join checked), so the views are trustworthy.\item Expected values (xG, xPts, z-scores) and exposure-adjusted rates turn noisy counts into fair comparisons, which is exactly the stakeholders' need.\item Idioms follow the data types: lines only for ordered keys, dumbbells and box plots for comparisons, a real pitch for spatial data, parallel sets for categorical flows, parallel coordinates and a radar for multivariate style, and a node-link diagram paired with a matrix for the network.\item Interaction is linked across all nine data sources through shared parameters, and parameter actions connect V6 and V16 to the season race and to the team-anatomy page.\end{itemize}
+\begin{itemize}[leftmargin=*,itemsep=1pt]\item The data are complete for four leagues and validated end to end (every score rebuilt, every join checked), so the views are trustworthy.\item Expected values (xG, xPts, z-scores) and exposure-adjusted rates turn noisy counts into fair comparisons, which is exactly the stakeholders' need.\item Idioms follow the data types: lines only for ordered keys, dumbbells and box plots for comparisons, a real pitch for spatial data, parallel sets for categorical flows, parallel coordinates and a radar for multivariate style, and a node-link diagram paired with a matrix for the network.\item Interaction is linked across all nine data sources through shared parameters, and parameter actions connect L2 and M4 to the season race and to the team-anatomy page.\end{itemize}
 \subsection{Weaknesses and limitations}
-\begin{itemize}[leftmargin=*,itemsep=1pt]\item xG is StatsBomb's proprietary model; it does not include the shooter's skill or the goalkeeper, so 'luck' partly includes finishing and keeping quality.\item One season only: skill estimates (V7) would be more reliable over several seasons; StatsBomb's open data has no other complete season for these leagues.\item Elo ratings are computed within each league, so they compare clubs inside a league but not across leagues; market probabilities fill that gap.\item Game-state results mix tactics with selection (strong teams lead more often); V10 adjusts for exposure but not for team strength.\item The xG-based win probability in V15 is measured after the match, so it is evidence, not a competing forecast.\item Passing networks (V17, V18) are season totals of each club's 14 most-used players, so they ignore the matchweek control and blur tactical changes.\end{itemize}
+\begin{itemize}[leftmargin=*,itemsep=1pt]\item xG is StatsBomb's proprietary model; it does not include the shooter's skill or the goalkeeper, so 'luck' partly includes finishing and keeping quality.\item One season only: skill estimates (L3) would be more reliable over several seasons; StatsBomb's open data has no other complete season for these leagues.\item Elo ratings are computed within each league, so they compare clubs inside a league but not across leagues; market probabilities fill that gap.\item Game-state results mix tactics with selection (strong teams lead more often); S2 adjusts for exposure but not for team strength.\item The xG-based win probability in M3 is measured after the match, so it is evidence, not a competing forecast.\item Passing networks (A1, A2) are season totals of each club's 14 most-used players, so they ignore the matchweek control and blur tactical changes.\end{itemize}
 \subsection{Lessons learned}
 \begin{itemize}[leftmargin=*,itemsep=1pt]\item Most of the effort was data work: event JSON had to be flattened, re-scored and validated before any chart was honest.\item Definitions matter: StatsBomb tags whole possessions 'From Throw In' or 'From Free Kick', which first labelled 40\% of all xG as set-piece xG; restricting to direct set pieces gives a defensible 19\%.\item Stoppage time must be handled explicitly, and rates must be divided by exposure, or the most natural charts mislead.\item Building the workbook from code made every view reproducible but required learning Tableau's XML (background images, parameter actions).\item Tableau lacks parallel sets, networks and radars; computing their geometry in Python and keeping each row's filter keys let them respond to the shared controls like any native chart.\end{itemize}
 \subsection{Future work}
 \begin{itemize}[leftmargin=*,itemsep=1pt]\item Add StatsBomb 360 freeze-frame data (available for later tournaments) to model space and defensive shape around each shot.\item Extend to several seasons to separate repeatable finishing skill from variance with shrinkage estimates.\item Train our own transparent xG model and show its uncertainty, and build passing networks per match so they can follow the matchweek control.\end{itemize}
 \section{Individual Contribution}
-\begin{table}[tb]\caption{Who did what. Each member designed and built the views listed and wrote their What-Why-How descriptions.}\label{tab:contrib}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{p{0.25\columnwidth}p{0.40\columnwidth}p{0.35\columnwidth}}\toprule
+\begin{table}[tb]\caption{Who did what. Each member designed and built the views listed and wrote their What-Why-How descriptions.}\label{tab:contrib}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.250\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.400\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.350\columnwidth-2\tabcolsep\relax}}\toprule
 \textbf{Member} & \textbf{Visualizations} & \textbf{Other work} \\
 \midrule
-Ahmed Ashraf & Dashboard 1 (V1-V4, incl. V3 parallel sets, V4 treemap); V13 bars, V16 parallel coordinates; V17 passing network & Data pipeline: download, cleaning, joins, Elo, geocoding \\
-Muhammad Abdullah & Dashboard 2 (V5-V8); V14 Elo box plots; V18 pass matrix & EDA figures, Task 2 slides, demo script \\
-Zaid Abassi & Dashboard 3 (V9-V12); V15 market scatter; V19 style radar & VGTC report write-up, final slides \\
+Ahmed Ashraf & Dashboard 1 (C1-C4, incl. C3 parallel sets, C4 treemap); M1 bars, M4 parallel coordinates; A1 passing network & Data pipeline: download, cleaning, joins, Elo, geocoding \\
+Muhammad Abdullah & Dashboard 2 (L1-L4); M2 Elo box plots; A2 pass matrix & EDA figures, Task 2 slides, demo script \\
+Zaid Abassi & Dashboard 3 (S1-S4); M3 market scatter; A3 style radar & VGTC report write-up, final slides \\
 \bottomrule\end{tabular}\end{table}
 All members reviewed each other's views against the course's expressiveness and effectiveness principles, checked every number against the pipeline's statistics files and rehearsed the ten-minute demonstration together.
 

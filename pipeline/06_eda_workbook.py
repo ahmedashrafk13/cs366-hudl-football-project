@@ -2,11 +2,11 @@
 Assignment 2 (Exploratory Data Analysis) workbook, built in Tableau from the integrated project tables.
 
   deliverables/Assignment2_EDA_BeyondTheScoreline.twbx   five EDA dashboards, 18 views:
-     1 Distributions     E1 summary statistics, E2 xG histogram, E3 shot-distance histogram, E4 goals-per-match histogram
-     2 Relationships     R1 correlation matrix, R2 points vs xG difference, R3 distance vs conversion / xG, R4 possession vs pressing
-     3 Categories        C1 goals vs xG by league, C2 conversion by assist x body part, C3 shot outcomes by league, C4 home vs away
-     4 Time              T1 goals by minute, T2 goals per match by month, T3 the four champions' points race
-     5 Geography         G1 stadium map, G2 where shots are taken, G3 where goals are scored
+     1 Distributions     D1 summary statistics, D2 xG histogram, D3 shot-distance histogram, D4 goals-per-match histogram
+     2 Relationships     P1 correlation matrix, P2 points vs xG difference, P3 distance vs conversion / xG, P4 possession vs pressing
+     3 Categories        B1 goals vs xG by league, B2 conversion by assist x body part, B3 shot outcomes by league, B4 home vs away
+     4 Time              W1 goals by minute, W2 goals per match by month, W3 the four champions' points race
+     5 Geography         H1 stadium map, H2 where shots are taken, H3 where goals are scored
   data/clean/eda2_stats.json                              every number quoted in the Assignment 2 report
 
 The datasources, parameters, palettes and helpers are shared with 03_build_workbook.py (its set-up section is executed here),
@@ -30,7 +30,7 @@ exec(compile(setup + "\n" + helpers, str(HERE / "03_build_workbook.py"), "exec")
 sys.argv = _argv
 sheets.clear()  # noqa: F821  (defined by the executed set-up)
 
-ACTIVE = sys.argv[1] if len(sys.argv) > 1 else "1 Distributions"
+ACTIVE = sys.argv[1] if len(sys.argv) > 1 else "Spread"
 OUTNAME = sys.argv[2] if len(sys.argv) > 2 else "Assignment2_EDA_BeyondTheScoreline"
 
 # ============================================================================ extra EDA tables (reshaping + season totals only)
@@ -202,8 +202,8 @@ tm.palettes = tm.palettes + [("[:Measure Names]", {HPPG.full: BLUE, APPG.full: R
 
 # ============================================================================ 1 DISTRIBUTIONS
 STATS = [EL(c, "usr", "qk") for c in ["N", "Mean", "Median", "SD", "Min", "Q1", "Q3", "Max"]]
-add(Sheet("E1 Summary Statistics", el, rows=f"({EL('Level').full} / {EL('Attribute').full})", cols=f"[{el.name}].[:Measure Names]",
-          title="E1  Summary statistics of the main quantitative attributes",
+add(Sheet("D1 Summary Statistics", el, rows=f"({EL('Level').full} / {EL('Attribute').full})", cols=f"[{el.name}].[:Measure Names]",
+          title="D1  Summary statistics of the main quantitative attributes",
           subtitle="Computed by Tableau on the integrated tables (shot, team-match and match level). Non-penalty shots only.",
           bool_filters=[EL("League Filter")], measure_values=STATS,
           sorts=[(EL("Level"), EL("Order", "min", "qk"), "ASC", "rows"), (EL("Attribute"), EL("Order", "min", "qk"), "ASC", "rows")],
@@ -212,16 +212,16 @@ add(Sheet("E1 Summary Statistics", el, rows=f"({EL('Level').full} / {EL('Attribu
           panes=[Pane(mark="Text", text=[f"[{el.name}].[Multiple Values]"])]))
 
 XGB = X("xG Bin", "none", "qk")
-add(Sheet("E2 xG Histogram", sh_ds, rows=SHOTS.full, cols=XGB.full,
-          title="E2  How good is a typical chance? Histogram of xG per shot",
+add(Sheet("D2 xG Histogram", sh_ds, rows=SHOTS.full, cols=XGB.full,
+          title="D2  How good is a typical chance? Histogram of xG per shot",
           subtitle="Each bar = shots in a 0.02-wide xG band. Strongly right-skewed: most shots are poor chances.",
           bool_filters=[GF], axis_ranges=[(XGB.full, "cols", 0, 1)], axis_titles=[(XGB.full, "cols", "xG of the shot"), (SHOTS.full, "rows", "Shots")],
           panes=[Pane(mark="Bar", mark_color=EXPECTED, mark_size=0.9, tooltip=[GOALS, CONV],
                       tooltip_runs=tip(("xG band around ", XGB), (NL + "Shots: ", SHOTS), (NL + "Goals: ", GOALS), (NL + "Conversion: ", CONV)))]))
 
 DB = X("Distance Bin", "none", "qk")
-add(Sheet("E3 Distance Histogram", sh_ds, rows=SHOTS.full, cols=DB.full,
-          title="E3  How far out are shots taken? Histogram of shot distance",
+add(Sheet("D3 Distance Histogram", sh_ds, rows=SHOTS.full, cols=DB.full,
+          title="D3  How far out are shots taken? Histogram of shot distance",
           subtitle="2-metre bins, distance from the shot to the centre of the goal (shots beyond 40 m grouped at 40 m).",
           bool_filters=[GF], axis_titles=[(DB.full, "cols", "Distance to goal (m)"), (SHOTS.full, "rows", "Shots")],
           panes=[Pane(mark="Bar", mark_color=BLUE, mark_size=3.0, tooltip=[GOALS, CONV, XPS],
@@ -229,8 +229,8 @@ add(Sheet("E3 Distance Histogram", sh_ds, rows=SHOTS.full, cols=DB.full,
                                        (NL + "Conversion: ", CONV), (NL + "Mean xG: ", XPS)))]))
 
 MC = MF("Match Count", "usr", "qk")
-add(Sheet("E4 Goals per Match Histogram", mt, rows=MC.full, cols=MF("Total Goals", "none", "ok").full,
-          title="E4  How many goals does a match have?",
+add(Sheet("D4 Goals per Match Histogram", mt, rows=MC.full, cols=MF("Total Goals", "none", "ok").full,
+          title="D4  How many goals does a match have?",
           subtitle="Matches by total goals scored; labels = number of matches.",
           bool_filters=[MF("Global Filter")], axis_titles=[(MC.full, "rows", "Matches")],
           panes=[Pane(mark="Bar", mark_color=INK, text=[MC], labels=True,
@@ -238,8 +238,8 @@ add(Sheet("E4 Goals per Match Histogram", mt, rows=MC.full, cols=MF("Total Goals
 
 # ============================================================================ 2 RELATIONSHIPS
 PR = CPF("Pearson r", "usr", "qk")
-add(Sheet("R1 Correlation Matrix", cp, rows=CPF("Attribute A").full, cols=CPF("Attribute B").full,
-          title="R1  Which team attributes move together? Correlation matrix (80 clubs)",
+add(Sheet("P1 Correlation Matrix", cp, rows=CPF("Attribute A").full, cols=CPF("Attribute B").full,
+          title="P1  Which team attributes move together? Correlation matrix (80 clubs)",
           subtitle="Pearson r computed by Tableau (CORR) over season totals; blue = positive, red = negative.",
           bool_filters=[CPF("League Filter")], hide_field_labels=True,
           sorts=[(CPF("Attribute A"), CPF("Order A", "min", "qk"), "ASC", "rows"), (CPF("Attribute B"), CPF("Order B", "min", "qk"), "ASC", "columns")],
@@ -251,8 +251,8 @@ add(Sheet("R1 Correlation Matrix", cp, rows=CPF("Attribute A").full, cols=CPF("A
                       tooltip_runs=tip(("#", CPF("Attribute A")), (" vs ", CPF("Attribute B")), (NL + "Pearson r: ", PR)))]))
 
 XGD, PTS = TSF("xG difference per match", "sum", "qk"), TSF("Points", "sum", "qk")
-add(Sheet("R2 Points vs xG Difference", tsd, rows=PTS.full, cols=XGD.full,
-          title="R2  Do better chances bring more points?",
+add(Sheet("P2 Points vs xG Difference", tsd, rows=PTS.full, cols=XGD.full,
+          title="P2  Do better chances bring more points?",
           subtitle="One dot per club: season points vs xG difference per match. Labels = clubs far from the common trend.",
           bool_filters=[TSF("League Filter")], axis_titles=[(XGD.full, "cols", "xG difference per match"), (PTS.full, "rows", "Season points")],
           panes=[Pane(mark="Circle", color=TSF("league"), lod=[TSF("team")], text=[TSF("team")], labels=True, opacity=0.85, mark_size=1.4,
@@ -260,8 +260,8 @@ add(Sheet("R2 Points vs xG Difference", tsd, rows=PTS.full, cols=XGD.full,
                       tooltip_runs=tip(("#", TSF("team")), (" (", TSF("league")), ")", (NL + "Points: ", PTS),
                                        (NL + "xG difference per match: ", XGD), (NL + "Expected points: ", TSF("Expected points", "sum", "qk"))))]))
 
-add(Sheet("R3 Distance vs Conversion", sh_ds, rows=f"[{sh_ds.name}].[Multiple Values]", cols=DB.full,
-          title="R3  How quickly do chances fade with distance?",
+add(Sheet("P3 Distance vs Conversion", sh_ds, rows=f"[{sh_ds.name}].[Multiple Values]", cols=DB.full,
+          title="P3  How quickly do chances fade with distance?",
           subtitle="Actual conversion rate (dark) and mean xG (teal) of shots in each 2-metre distance bin.",
           bool_filters=[GF], measure_values=[CONV, XPS],
           axis_titles=[(DB.full, "cols", "Distance to goal (m)"), (f"[{sh_ds.name}].[Multiple Values]", "rows", "Goal probability")],
@@ -270,8 +270,8 @@ add(Sheet("R3 Distance vs Conversion", sh_ds, rows=f"[{sh_ds.name}].[Multiple Va
                                        (NL + "Shots: ", SHOTS)))]))
 
 POSS, PPDA_ = TSF("Possession", "sum", "qk"), TSF("PPDA", "sum", "qk")
-add(Sheet("R4 Possession vs Pressing", tsd, rows=PPDA_.full, cols=POSS.full,
-          title="R4  Do possession teams also press?",
+add(Sheet("P4 Possession vs Pressing", tsd, rows=PPDA_.full, cols=POSS.full,
+          title="P4  Do possession teams also press?",
           subtitle="One dot per club; y axis flipped so higher = presses more (fewer opponent passes per defensive action). Size = points.",
           bool_filters=[TSF("League Filter")], reversed_axes=[(PPDA_.full, "rows")],
           axis_ranges=[(POSS.full, "cols", 0.34, 0.68), (PPDA_.full, "rows", 6, 20)],
@@ -284,8 +284,8 @@ tsd.cols["PPDA"].fmt = "*0.0"
 
 # ============================================================================ 3 CATEGORY COMPARISONS
 GPMM, XPMM = MF("Goals per Match M", "usr", "qk"), MF("xG per Match M", "usr", "qk")
-add(Sheet("C1 Goals vs xG by League", mt, rows=f"({MF('league').full} / [{mt.name}].[:Measure Names])", cols=f"[{mt.name}].[Multiple Values]",
-          title="C1  Which league scores most, and is it finishing or chances?",
+add(Sheet("B1 Goals vs xG by League", mt, rows=f"({MF('league').full} / [{mt.name}].[:Measure Names])", cols=f"[{mt.name}].[Multiple Values]",
+          title="B1  Which league scores most, and is it finishing or chances?",
           subtitle="Goals per match (dark) and xG per match (teal) for each league.",
           bool_filters=[MF("Global Filter")], measure_values=[GPMM, XPMM], header_widths=[(MF("league").full, 110)],
           axis_titles=[(f"[{mt.name}].[Multiple Values]", "cols", "Per match")],
@@ -293,8 +293,8 @@ add(Sheet("C1 Goals vs xG by League", mt, rows=f"({MF('league').full} / [{mt.nam
                       tooltip_runs=tip(("#", MF("league")), (NL + "Goals per match: ", GPMM), (NL + "xG per match: ", XPMM)))]))
 sheets[-1].hide_headers = [(f"[{mt.name}].[:Measure Names]", "rows")]
 
-add(Sheet("C2 Conversion by Assist and Body", sh_ds, rows=X("assist_type").full, cols=X("Body Simple").full,
-          title="C2  Which chance types convert? Conversion by delivery and body part",
+add(Sheet("B2 Conversion by Assist and Body", sh_ds, rows=X("assist_type").full, cols=X("Body Simple").full,
+          title="B2  Which chance types convert? Conversion by delivery and body part",
           subtitle="Highlight table: cell colour and label = conversion rate (number of shots in brackets).",
           bool_filters=[GF], sorts=[(X("assist_type"), CONV, "DESC", "rows")], header_widths=[(X("assist_type").full, 200)],
           palette_rules=[(CONV, "Shot heat", "interpolated", None, False)],
@@ -303,15 +303,15 @@ add(Sheet("C2 Conversion by Assist and Body", sh_ds, rows=X("assist_type").full,
                                        (NL + "Conversion: ", CONV), (NL + "Mean xG: ", XPS)))]))
 
 OSH = X("Outcome Share", "usr", "qk")
-add(Sheet("C3 Shot Outcomes by League", sh_ds, rows=X("league").full, cols=OSH.full,
-          title="C3  What happens to a league's shots?",
+add(Sheet("B3 Shot Outcomes by League", sh_ds, rows=X("league").full, cols=OSH.full,
+          title="B3  What happens to a league's shots?",
           subtitle="100% bars: share of each league's non-penalty shots that are goals, saved, blocked or off target.",
           bool_filters=[GF], context=True, header_widths=[(X("league").full, 110)], axis_titles=[(OSH.full, "cols", "Share of shots")],
           panes=[Pane(mark="Bar", color=X("outcome_group"), text=[OSH], labels=True,
                       tooltip_runs=tip(("#", X("league")), (NL + "", X("outcome_group")), (": ", OSH), (NL + "Shots: ", SHOTS)))]))
 
-add(Sheet("C4 Home vs Away by League", tm, rows=T("league").full, cols=f"[{tm.name}].[Multiple Values]",
-          title="C4  How big is home advantage in each league?",
+add(Sheet("B4 Home vs Away by League", tm, rows=T("league").full, cols=f"[{tm.name}].[Multiple Values]",
+          title="B4  How big is home advantage in each league?",
           subtitle="Points per match at home (blue) and away (red); the gap between the dots = home advantage.",
           bool_filters=[T("Global Filter No Venue")], measure_values=[HPPG, APPG], header_widths=[(T("league").full, 110)],
           axis_titles=[(f"[{tm.name}].[Multiple Values]", "cols", "Points per match")],
@@ -319,8 +319,8 @@ add(Sheet("C4 Home vs Away by League", tm, rows=T("league").full, cols=f"[{tm.na
                       tooltip_runs=tip(("#", T("league")), (NL + "Points per home match: ", HPPG), (NL + "Points per away match: ", APPG)))]))
 
 # ============================================================================ 4 TIME
-add(Sheet("T1 Goals by Minute", sh_ds, rows=GOALS.full, cols=X("minute_bin", "none", "ok").full,
-          title="T1  When in a match are goals scored?",
+add(Sheet("W1 Goals by Minute", sh_ds, rows=GOALS.full, cols=X("minute_bin", "none", "ok").full,
+          title="W1  When in a match are goals scored?",
           subtitle="Non-penalty goals in each 5-minute window, one line per league. '45+ 1H' and '90+' hold all stoppage time.",
           bool_filters=[GF], axis_titles=[(GOALS.full, "rows", "Goals")],
           panes=[Pane(mark="Line", color=X("league"), mark_size=1.6, tooltip=[SHOTS, XG],
@@ -329,16 +329,16 @@ add(Sheet("T1 Goals by Minute", sh_ds, rows=GOALS.full, cols=X("minute_bin", "no
 
 MON = F(tm.name, "match_date", "tmn", "qk")
 GRL = T("Goals per Match", "usr", "qk")
-add(Sheet("T2 Goals per Match by Month", tm, rows=GRL.full, cols=MON.full,
-          title="T2  Does scoring change over the season?",
+add(Sheet("W2 Goals per Match by Month", tm, rows=GRL.full, cols=MON.full,
+          title="W2  Does scoring change over the season?",
           subtitle="Goals per match in each calendar month (Aug 2015 - May 2016), one line per league.",
           bool_filters=[T("Global Filter")], axis_titles=[(GRL.full, "rows", "Goals per match"), (MON.full, "cols", "Month")],
           panes=[Pane(mark="Line", color=T("league"), mark_size=1.6, tooltip=[T("Matches", "usr", "qk")],
                       tooltip_runs=tip(("#", T("league")), (NL + "Goals per match: ", GRL), (NL + "Team-match rows: ", T("Matches", "usr", "qk"))))]))
 
 CPT = T("Cum Points", "usr", "qk")
-add(Sheet("T3 Champions Race", tm, rows=CPT.full, cols=T("match_no", "none", "qk").full,
-          title="T3  How did the four champions build their titles?",
+add(Sheet("W3 Champions Race", tm, rows=CPT.full, cols=T("match_no", "none", "qk").full,
+          title="W3  How did the four champions build their titles?",
           subtitle="Cumulative points match by match for each league's champion (colour = its league).",
           bool_filters=[T("Champion")], axis_titles=[(CPT.full, "rows", "Points (cumulative)"), (T("match_no", "none", "qk").full, "cols", "Match number")],
           panes=[Pane(mark="Line", color=T("team"), mark_size=1.8, text=[T("team")], labels=True,
@@ -347,8 +347,8 @@ add(Sheet("T3 Champions Race", tm, rows=CPT.full, cols=T("match_no", "none", "qk
 # ============================================================================ 5 GEOGRAPHY
 HLA, HLO = T("Home Lat", "avg", "qk"), T("Home Lon", "avg", "qk")
 HGPM = T("Home Goals per Match", "usr", "qk")
-add(Sheet("G1 Stadium Map", tm, rows=HLA.full, cols=HLO.full, map_view=True,
-          title="G1  Where are the 80 clubs, and who scores most at home?",
+add(Sheet("H1 Stadium Map", tm, rows=HLA.full, cols=HLO.full, map_view=True,
+          title="H1  Where are the 80 clubs, and who scores most at home?",
           subtitle="One circle per club at its home stadium (OpenStreetMap coordinates); colour = league, size = goals per home match.",
           bool_filters=[T("Global Filter No Venue")],
           panes=[Pane(mark="Circle", color=T("league"), size=HGPM, lod=[T("team")], opacity=0.85,
@@ -358,8 +358,8 @@ add(Sheet("G1 Stadium Map", tm, rows=HLA.full, cols=HLO.full, map_view=True,
 
 BA, BU = X("Bin Across", "none", "qk"), X("Bin Up", "none", "qk")
 for nm, meas, ttl, sub in [
-        ("G2 Where Shots Are Taken", SHOTS, "G2  Where on the pitch are shots taken?", "Shots per 4 x 4 yard cell (cells with 10+ shots), goal at the top."),
-        ("G3 Where Goals Are Scored", GOALS, "G3  ... and where are the goals scored?", "Non-penalty goals per 4 x 4 yard cell (cells with 10+ shots), goal at the top.")]:
+        ("H2 Where Shots Are Taken", SHOTS, "H2  Where on the pitch are shots taken?", "Shots per 4 x 4 yard cell (cells with 10+ shots), goal at the top."),
+        ("H3 Where Goals Are Scored", GOALS, "H3  ... and where are the goals scored?", "Non-penalty goals per 4 x 4 yard cell (cells with 10+ shots), goal at the top.")]:
     add(Sheet(nm, sh_ds, rows=BU.full, cols=BA.full, title=ttl, subtitle=sub,
               bool_filters=[GF], measure_filters=[(SHOTS, 10, None)], no_grid=True,
               axis_ranges=[(BA.full, "cols", 0, 80), (BU.full, "rows", 60, 122)], hide_axes=[(BA.full, "cols"), (BU.full, "rows")],
@@ -369,59 +369,59 @@ for nm, meas, ttl, sub in [
 
 # ============================================================================ dashboards
 dashboards = []
-OWN_EDA = {"1": "Ahmed Ashraf", "2": "Muhammad Abdullah", "3": "Zaid Abassi", "4": "Muhammad (T1, T2), Zaid (T3)",
-           "5": "Ahmed (G1, G2), Zaid (G3)"}
+OWN_EDA = {"1": "Ahmed Ashraf", "2": "Muhammad Abdullah", "3": "Zaid Abassi", "4": "Muhammad (W1, W2), Zaid (W3)",
+           "5": "Ahmed (H1, H2), Zaid (H3)"}
 
 
 def page(name, title, sub, owner):
     d = Dash(name, W, H, bg=PAGE_BG)
-    header(d, title, sub, "EDA owner: " + owner)
+    header(d, title, sub, "EDA owner: " + owner, tag="EDA  " + name)
     controls(d, ("Parameter 1", "Parameter 4", "Parameter 5"))
     dashboards.append(d)
     return d
 
 
-d1 = page("1 Distributions", "1  Distributions: what do the main quantitative attributes look like?",
+d1 = page("Spread", "How is each quantitative attribute spread?",
           "Assignment 2 EDA on the integrated StatsBomb + football-data.co.uk + Elo + OpenStreetMap tables. League, venue and penalty controls apply to every view.",
           OWN_EDA["1"])
-d1.sheet("E1 Summary Statistics", 0, 124, 800, 353)
-d1.sheet("E2 xG Histogram", 800, 124, 800, 353)
-d1.sheet("E3 Distance Histogram", 0, 477, 800, 353)
-d1.sheet("E4 Goals per Match Histogram", 800, 477, 800, 353)
-d1.text(run("Reading: E1 gives the numbers, E2-E4 the shapes. xG and distance are right-skewed, goals per match is a count close to a Poisson shape.",
+d1.sheet("D1 Summary Statistics", 0, 124, 800, 353)
+d1.sheet("D2 xG Histogram", 800, 124, 800, 353)
+d1.sheet("D3 Distance Histogram", 0, 477, 800, 353)
+d1.sheet("D4 Goals per Match Histogram", 800, 477, 800, 353)
+d1.text(run("Reading: D1 gives the numbers, D2-D4 the shapes. xG and distance are right-skewed, goals per match is a count close to a Poisson shape.",
             size=9, color=INK), 0, 830, W, 30, bg=STRIP_BG, pad=2)
 
-d2 = page("2 Relationships", "2  Relationships: which attributes go together?",
+d2 = page("Pairs", "Which pairs of attributes move together?",
           "Correlations over the 80 club-seasons and over 37,488 non-penalty shots.", OWN_EDA["2"])
-d2.sheet("R1 Correlation Matrix", 0, 124, 800, 706)
-d2.sheet("R2 Points vs xG Difference", 800, 124, 800, 353)
-d2.sheet("R3 Distance vs Conversion", 800, 477, 400, 353)
-d2.sheet("R4 Possession vs Pressing", 1200, 477, 400, 353)
-d2.text(legend_text(LEAGUE_COLORS, "League: ") + run("   R3: ", bold=True, size=9) +
+d2.sheet("P1 Correlation Matrix", 0, 124, 800, 706)
+d2.sheet("P2 Points vs xG Difference", 800, 124, 800, 353)
+d2.sheet("P3 Distance vs Conversion", 800, 477, 400, 353)
+d2.sheet("P4 Possession vs Pressing", 1200, 477, 400, 353)
+d2.text(legend_text(LEAGUE_COLORS, "League: ") + run("   P3: ", bold=True, size=9) +
         legend_text({"Conversion rate": INK, "Mean xG": EXPECTED}, ""), 0, 830, W, 30, bg=STRIP_BG, pad=2)
 
-d3 = page("3 Categories", "3  Category comparisons: how do leagues and chance types differ?",
+d3 = page("Breakdowns", "How do leagues, chance types and venues break down?",
           "Leagues, delivery types, body parts, shot outcomes and venues compared side by side.", OWN_EDA["3"])
-d3.sheet("C1 Goals vs xG by League", 0, 124, 800, 353)
-d3.sheet("C2 Conversion by Assist and Body", 800, 124, 800, 353)
-d3.sheet("C3 Shot Outcomes by League", 0, 477, 800, 353)
-d3.sheet("C4 Home vs Away by League", 800, 477, 800, 353)
-d3.text(legend_text({"Goals": INK, "xG": EXPECTED}, "C1: ") + legend_text(SHOT_OUT_COLORS, "  C3: ") +
-        legend_text({"Home": BLUE, "Away": RED}, "  C4: "), 0, 830, W, 30, bg=STRIP_BG, pad=2)
+d3.sheet("B1 Goals vs xG by League", 0, 124, 800, 353)
+d3.sheet("B2 Conversion by Assist and Body", 800, 124, 800, 353)
+d3.sheet("B3 Shot Outcomes by League", 0, 477, 800, 353)
+d3.sheet("B4 Home vs Away by League", 800, 477, 800, 353)
+d3.text(legend_text({"Goals": INK, "xG": EXPECTED}, "B1: ") + legend_text(SHOT_OUT_COLORS, "  B3: ") +
+        legend_text({"Home": BLUE, "Away": RED}, "  B4: "), 0, 830, W, 30, bg=STRIP_BG, pad=2)
 
-d4 = page("4 Time", "4  Time series: how do goals change within a match and across the season?",
+d4 = page("Season Clock", "When do goals come: minute, month and matchweek?",
           "Match minute (5-minute windows), calendar month and match number.", OWN_EDA["4"])
-d4.sheet("T1 Goals by Minute", 0, 124, W, 353)
-d4.sheet("T2 Goals per Match by Month", 0, 477, 800, 353)
-d4.sheet("T3 Champions Race", 800, 477, 800, 353)
-d4.text(legend_text(LEAGUE_COLORS, "League: ") + legend_text(CHAMP_COLORS, "   T3 champions: "), 0, 830, W, 30, bg=STRIP_BG, pad=2)
+d4.sheet("W1 Goals by Minute", 0, 124, W, 353)
+d4.sheet("W2 Goals per Match by Month", 0, 477, 800, 353)
+d4.sheet("W3 Champions Race", 800, 477, 800, 353)
+d4.text(legend_text(LEAGUE_COLORS, "League: ") + legend_text(CHAMP_COLORS, "   W3 champions: "), 0, 830, W, 30, bg=STRIP_BG, pad=2)
 
-d5 = page("5 Geography", "5  Geography: where are the clubs, and where on the pitch do shots and goals happen?",
+d5 = page("Venues", "Where are the grounds, and where on the pitch do goals happen?",
           "Stadium locations from OpenStreetMap Nominatim; pitch locations from StatsBomb event coordinates (attacking half).", OWN_EDA["5"])
-d5.sheet("G1 Stadium Map", 0, 124, 640, 706)
-d5.sheet("G2 Where Shots Are Taken", 640, 124, 480, 706)
-d5.sheet("G3 Where Goals Are Scored", 1120, 124, 480, 706)
-d5.text(legend_text(LEAGUE_COLORS, "G1 league: ") + run("   G2-G3: darker = more shots / goals in the cell", size=9, color=INK),
+d5.sheet("H1 Stadium Map", 0, 124, 640, 706)
+d5.sheet("H2 Where Shots Are Taken", 640, 124, 480, 706)
+d5.sheet("H3 Where Goals Are Scored", 1120, 124, 480, 706)
+d5.text(legend_text(LEAGUE_COLORS, "H1 league: ") + run("   H2-H3: darker = more shots / goals in the cell", size=9, color=INK),
         0, 830, W, 30, bg=STRIP_BG, pad=2)
 
 for sh in sheets:

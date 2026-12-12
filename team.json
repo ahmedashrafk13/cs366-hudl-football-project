@@ -15,17 +15,17 @@
   "contribution": [
     [
       "Ahmed Ashraf",
-      "Dashboard 1 (V1-V4, incl. V3 parallel sets, V4 treemap); V13 bars, V16 parallel coordinates; V17 passing network",
+      "Dashboard 1 (C1-C4, incl. C3 parallel sets, C4 treemap); M1 bars, M4 parallel coordinates; A1 passing network",
       "Data pipeline: download, cleaning, joins, Elo, geocoding"
     ],
     [
       "Muhammad Abdullah",
-      "Dashboard 2 (V5-V8); V14 Elo box plots; V18 pass matrix",
+      "Dashboard 2 (L1-L4); M2 Elo box plots; A2 pass matrix",
       "EDA figures, Task 2 slides, demo script"
     ],
     [
       "Zaid Abassi",
-      "Dashboard 3 (V9-V12); V15 market scatter; V19 style radar",
+      "Dashboard 3 (S1-S4); M3 market scatter; A3 style radar",
       "VGTC report write-up, final slides"
     ]
   ]

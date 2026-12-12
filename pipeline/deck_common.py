@@ -22,12 +22,16 @@ TEAM = json.loads((ROOT / "team.json").read_text()) if (ROOT / "team.json").exis
 M = TEAM["members"]
 OWN = TEAM.get("owners", {str(i + 1): m for i, m in enumerate(M)})
 
-INK = RGBColor(0x1F, 0x2A, 0x37)
-MUTED = RGBColor(0x5F, 0x6B, 0x7A)
-ACCENT = RGBColor(0xB3, 0x26, 0x2D)
-RULE = RGBColor(0xE3, 0xE6, 0xEA)
-PANEL = RGBColor(0xF4, 0xF5, 0xF7)
-FONT = "Segoe UI"
+# Football look: pitch green, chalk and match-programme gold; Cambria headings over Calibri text
+PITCH = RGBColor(0x14, 0x34, 0x2B)
+INK = RGBColor(0x17, 0x2A, 0x22)
+MUTED = RGBColor(0x2F, 0x6B, 0x4F)
+ACCENT = RGBColor(0xA8, 0x74, 0x00)
+RULE = RGBColor(0xC9, 0xDE, 0xD0)
+PANEL = RGBColor(0xEE, 0xF5, 0xF0)
+CHALK = RGBColor(0xFF, 0xFF, 0xFF)
+FONT = "Calibri"
+HFONT = "Cambria"
 W, H = Inches(13.333), Inches(7.5)
 
 
@@ -66,7 +70,7 @@ class Deck:
                 r = p.add_run()
                 r.text = txt
                 f = r.font
-                f.name = FONT
+                f.name = st.get("font", FONT)
                 f.size = Pt(st.get("size", size))
                 f.bold = st.get("bold", bold)
                 f.color.rgb = st.get("color", color)
@@ -89,15 +93,19 @@ class Deck:
         return s
 
     def new(self, title, kicker=None):
+        """Content slide: pitch-green side stripe, Cambria title, gold kicker under a chalk-green rule, numbered tab bottom right."""
         self.count += 1
         s = self.p.slides.add_slide(self.p.slide_layouts[6])
+        self._rect(s, 0, 0, Inches(0.22), H, PITCH)
+        self._text(s, Inches(0.6), Inches(0.3), Inches(12.1), Inches(0.85), [[(title, {"font": HFONT})]], size=27, bold=True,
+                   color=PITCH, anchor=MSO_ANCHOR.BOTTOM)
+        self._rect(s, Inches(0.6), Inches(1.17), Inches(12.13), Emu(19050), RULE)
         if kicker:
-            self._text(s, Inches(0.6), Inches(0.35), Inches(12), Inches(0.35), kicker.upper(), size=11, color=ACCENT, bold=True)
-        self._text(s, Inches(0.6), Inches(0.62), Inches(12.1), Inches(0.8), title, size=26, bold=True)
-        self._rect(s, Inches(0.6), Inches(1.38), Inches(12.13), Emu(9144), RULE)
-        self._text(s, Inches(0.6), Inches(7.05), Inches(10), Inches(0.3), self.footer, size=9, color=MUTED)
-        self._text(s, Inches(11.9), Inches(7.05), Inches(0.83), Inches(0.3), str(self.count), size=9, color=MUTED,
-                   align=PP_ALIGN.RIGHT)
+            self._text(s, Inches(0.6), Inches(1.2), Inches(12), Inches(0.3), kicker.upper(), size=10, color=ACCENT, bold=True)
+        self._text(s, Inches(0.6), Inches(7.07), Inches(10), Inches(0.3), self.footer, size=9, color=MUTED)
+        self._rect(s, Inches(12.33), Inches(7.0), Inches(0.4), Inches(0.32), PITCH)
+        self._text(s, Inches(12.33), Inches(7.0), Inches(0.4), Inches(0.32), str(self.count), size=10, bold=True, color=CHALK,
+                   align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
         return s
 
     def bullets(self, s, items, x=Inches(0.6), y=Inches(1.6), w=Inches(12.1), h=Inches(5.3), size=16):
@@ -127,7 +135,7 @@ class Deck:
             self._text(s, x, y + h + Inches(0.05), w, Inches(0.4), caption, size=10, color=MUTED)
         return w, h
 
-    def table(self, s, rows, x, y, w, col_w, size=11, header_fill=INK, row_h=Inches(0.3)):
+    def table(self, s, rows, x, y, w, col_w, size=11, header_fill=PITCH, row_h=Inches(0.3)):
         t = s.shapes.add_table(len(rows), len(rows[0]), x, y, w, row_h * len(rows)).table
         for j, cw in enumerate(col_w):
             t.columns[j].width = cw
@@ -147,9 +155,11 @@ class Deck:
                 c.fill.fore_color.rgb = header_fill if i == 0 else (PANEL if i % 2 == 0 else RGBColor(0xFF, 0xFF, 0xFF))
         return t
 
-    def stat(self, s, x, y, w, big, label, color=INK):
+    def stat(self, s, x, y, w, big, label, color=PITCH):
         self._rect(s, x, y, w, Inches(1.25), PANEL)
-        self._text(s, x + Inches(0.15), y + Inches(0.08), w - Inches(0.3), Inches(0.65), big, size=30, bold=True, color=color)
+        self._rect(s, x, y, Inches(0.06), Inches(1.25), ACCENT)
+        self._text(s, x + Inches(0.15), y + Inches(0.08), w - Inches(0.3), Inches(0.65), [[(big, {"font": HFONT})]], size=30, bold=True,
+                   color=color)
         self._text(s, x + Inches(0.15), y + Inches(0.75), w - Inches(0.3), Inches(0.5), label, size=13, color=MUTED)
 
     def note(self, s, text):
@@ -158,12 +168,19 @@ class Deck:
     def title_slide(self, title, subtitle, lines):
         self.count += 1
         s = self.p.slides.add_slide(self.p.slide_layouts[6])
-        self._rect(s, 0, 0, W, H, INK)
-        self._rect(s, Inches(0.8), Inches(1.45), Inches(1.2), Emu(38100), ACCENT)
-        self._text(s, Inches(0.8), Inches(1.7), Inches(11.5), Inches(2.3), title, size=38, bold=True, color=RGBColor(0xFF, 0xFF, 0xFF),
+        self._rect(s, 0, 0, W, H, PITCH)
+        # chalk pitch markings, drawn as thin outlines: halfway line and centre circle on the right
+        line = RGBColor(0x2E, 0x5E, 0x4C)
+        self._rect(s, Inches(10.2), 0, Emu(19050), H, line)
+        c = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(8.9), Inches(2.45), Inches(2.6), Inches(2.6))
+        c.fill.background(); c.line.color.rgb = line; c.line.width = Pt(1.5); c.shadow.inherit = False
+        self._text(s, Inches(0.8), Inches(0.9), Inches(8), Inches(0.4), "CS 366 DATA VISUALIZATION  |  FALL 2026", size=12, bold=True,
+                   color=RGBColor(0xE0, 0xB0, 0x3A))
+        self._text(s, Inches(0.8), Inches(1.5), Inches(8.0), Inches(2.5), [[(title, {"font": HFONT})]], size=44, bold=True, color=CHALK,
                    anchor=MSO_ANCHOR.BOTTOM, spacing=1.0)
-        self._text(s, Inches(0.8), Inches(4.15), Inches(11.5), Inches(0.9), subtitle, size=18, color=RGBColor(0xD7, 0xDD, 0xE5))
-        self._text(s, Inches(0.8), Inches(5.25), Inches(11.5), Inches(1.6), lines, size=13, color=RGBColor(0xD7, 0xDD, 0xE5))
+        self._rect(s, Inches(0.8), Inches(4.12), Inches(2.4), Emu(38100), RGBColor(0xE0, 0xB0, 0x3A))
+        self._text(s, Inches(0.8), Inches(4.3), Inches(8.0), Inches(0.9), subtitle, size=18, color=RGBColor(0xDD, 0xEB, 0xE2))
+        self._text(s, Inches(0.8), Inches(5.35), Inches(8.0), Inches(1.6), lines, size=13, color=RGBColor(0xDD, 0xEB, 0xE2))
         return s
 
     def save(self, path):

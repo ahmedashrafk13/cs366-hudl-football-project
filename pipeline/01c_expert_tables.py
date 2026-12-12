@@ -1,11 +1,11 @@
 """
 Pre-computed tables for the expert views (run after 01_build_dataset.py; needs networkx and scipy).
 
-  shot_sets.csv      V3  parallel sets of every shot: delivery > phase > body part > outcome, ribbons coloured by outcome,
+  shot_sets.csv      C3  parallel sets of every shot: delivery > phase > body part > outcome, ribbons coloured by outcome,
                          one geometry per League x Venue x Penalties setting (30 settings)
-  style_long.csv     V16 / V19  team-match x 8 style axes (numerator / denominator), so Tableau can rebuild each club's
+  style_long.csv     M4 / A3  team-match x 8 style axes (numerator / denominator), so Tableau can rebuild each club's
                          season value under any league / matchweek / venue filter
-  pass_network.csv   V17 / V18  season passing network of every club: pitch lines, nodes at average position, strongest links,
+  pass_network.csv   A1 / A2  season passing network of every club: pitch lines, nodes at average position, strongest links,
                          and the directed passer x receiver counts for the matrix
   network_stats.json numbers quoted in the report and deck
 Tableau has no parallel-set, network or radar marks, so their geometry is computed here and drawn as polygons and lines.
@@ -28,7 +28,7 @@ stats = {}
 LEAGUES = ["Premier League", "La Liga", "Serie A", "Ligue 1"]
 
 # ---------------------------------------------------------------------------
-# V3  parallel sets of shots
+# C3  parallel sets of shots
 # ---------------------------------------------------------------------------
 S = pd.read_csv(CLEAN / "shots.csv")
 S["Phase"] = np.select([S.shot_type.eq("Penalty"), S.is_set_piece.eq(1), S.play_pattern.eq("From Counter")],
@@ -143,7 +143,7 @@ stats["sets"] = {
 }
 
 # ---------------------------------------------------------------------------
-# V16 / V19  style axes (long table: numerator / denominator per team-match)
+# M4 / A3  style axes (long table: numerator / denominator per team-match)
 # ---------------------------------------------------------------------------
 TM = pd.read_csv(CLEAN / "team_matches.csv")
 AXES = [  # (name, unit, numerator, denominator, invert)
@@ -181,7 +181,7 @@ stats["style"] = {
     "teams": len(season),
 }
 
-# radar grid (V19): rings at 0, 50 and 100% of each axis range plus 8 spokes, appended to style_long as Kind = "grid"
+# radar grid (A3): rings at 0, 50 and 100% of each axis range plus 8 spokes, appended to style_long as Kind = "grid"
 R0 = 0.15
 g = []
 for lev in (0.0, 0.5, 1.0):
@@ -197,7 +197,7 @@ style.to_csv(CLEAN / "style_long.csv", index=False)
 print("style_long + grid", style.shape)
 
 # ---------------------------------------------------------------------------
-# V17 / V18  season passing networks
+# A1 / A2  season passing networks
 # ---------------------------------------------------------------------------
 PL = pd.read_csv(CLEAN / "players.csv")
 CACHE = CLEAN / "pass_pairs_raw.csv"
@@ -340,19 +340,19 @@ stats["network"] = {
     "density_vs_possession_rho": round(spearmanr(TS.density_1pm.astype(float), TS.possession)[0], 2),
     "examples": {t: team_stats[t] for t in ["Leicester City", "Barcelona", "Arsenal", "Juventus", "Paris Saint-Germain"] if t in team_stats},
 }
-# V4 treemap: concentration of chance creation (non-penalty xG, season)
+# C4 treemap: concentration of chance creation (non-penalty xG, season)
 cx = S[S.Phase != "Penalty"].groupby(["league", "team"]).xg.sum().sort_values(ascending=False)
 stats["treemap"] = {"top": [[t, lg, round(v, 1)] for (lg, t), v in cx.head(5).items()],
                     "bottom": [[t, lg, round(v, 1)] for (lg, t), v in cx.tail(3).items()],
                     "top10_share": round(cx.head(10).sum() / cx.sum(), 3), "top20_share": round(cx.head(20).sum() / cx.sum(), 3),
                     "ratio_top_bottom": round(cx.iloc[0] / cx.iloc[-1], 1),
                     "league_share": (cx.groupby(level=0).sum() / cx.sum()).round(3).to_dict()}
-# V16 / V19 Leicester on the 8 axes (rank among 80 clubs, 1 = highest raw value)
+# M4 / A3 Leicester on the 8 axes (rank among 80 clubs, 1 = highest raw value)
 rk = season.rank(ascending=False)
 stats["style"]["leicester_rank"] = {c: int(rk.loc["Leicester City"][c].iloc[0]) for c in season.columns}
 stats["style"]["barcelona"] = {c: round(float(season.loc["Barcelona"][c].iloc[0]), 3) for c in season.columns}
 stats["style"]["barcelona_rank"] = {c: int(rk.loc["Barcelona"][c].iloc[0]) for c in season.columns}
-# V18 strongest directed pairs
+# A2 strongest directed pairs
 dirs = NET[NET.Kind == "dir"]
 lei = dirs[dirs.team == "Leicester City"].sort_values("Passes", ascending=False)
 stats["matrix"] = {"leicester_top_pairs": [[r.Player, r.Receiver, int(r.Passes)] for r in lei.head(3).itertuples()],

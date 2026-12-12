@@ -28,8 +28,8 @@ def n(x):
 
 LEI = X["V5_leicester"]
 TOU = next(t for t in X["V5_bottom"] if t["team"] == "Toulouse")
-V10 = X["V10_all"]
-V13 = X["V13"]
+S2 = X["V10_all"]
+M1 = X["V13"]
 HA = X["V11_league_home_adv"]
 P4 = X["V4_profiles"]
 Z = X["V1_zone"]
@@ -105,8 +105,8 @@ def fig(path, caption, alt, wide=False, label=None): B.append(("fig", path, capt
 def table(rows, caption, widths, label=None, wide=False): B.append(("table", rows, caption, widths, label, wide))
 
 
-SLUG = {1: "1_Where_Goals_Come_From", 2: "2_Skill_or_Luck", 3: "3_Time_Score_and_Venue", 4: "4_Strength_Markets_and_Style",
-        5: "5_Team_Anatomy"}
+SLUG = {1: "Chances", 2: "Luck", 3: "Match_Situation", 4: "Markets_Style",
+        5: "Club_Lab"}
 
 
 def ordn(k):
@@ -223,11 +223,11 @@ p(f"Exploratory analysis (Task 2) showed that goals concentrate close to goal, t
   f"{pct(S['home_win_share'])} of matches, and that team points and expected points correlate at r = {S['corr_points_xpts_team']:.2f}, with "
   "Leicester City and Toulouse as the clearest anomalies. These findings led to five objectives, each served by one dashboard:")
 table([["Objective {action, target}", "Stakeholders", "Views"],
-       ["O1 Locate and discover where high-quality chances occur and which chance types convert", "Coaches, analysts", "V1-V4"],
-       ["O2 Identify and compare outliers: results vs expected goals and points (skill or luck?)", "Scouts, analysts, journalists", "V5-V8"],
-       ["O3 Discover trends over the match minute, game state, venue and season", "Coaching staff", "V9-V12"],
-       ["O4 Identify correlations of chance quality with results, strength, market odds and style", "Analysts, journalists", "V13-V16"],
-       ["O5 Explore the topology of one club's passing network and summarize its style against its league", "Coaches, opposition scouts", "V17-V19"]],
+       ["O1 Locate and discover where high-quality chances occur and which chance types convert", "Coaches, analysts", "C1-C4"],
+       ["O2 Identify and compare outliers: results vs expected goals and points (skill or luck?)", "Scouts, analysts, journalists", "L1-L4"],
+       ["O3 Discover trends over the match minute, game state, venue and season", "Coaching staff", "S1-S4"],
+       ["O4 Identify correlations of chance quality with results, strength, market odds and style", "Analysts, journalists", "M1-M4"],
+       ["O5 Explore the topology of one club's passing network and summarize its style against its league", "Coaches, opposition scouts", "A1-A3"]],
       "Task abstraction: five objectives expressed as {action, target}.", [0.56, 0.28, 0.16], label="tab:tasks")
 
 # ---------------------------------------------------------------- 2 Visualization Design and Insights
@@ -250,18 +250,18 @@ p("The idiom follows the data type rather than habit. Multivariate categorical f
   "still work.")
 
 # ---- Dashboard 1
-vis("V1", "Where do shots become goals?", 1,
+vis("C1", "Where do shots become goals?", 1,
     "Items: shots, aggregated into 4 x 4 yard cells of the attacking half (spatial keys x, y). Value: conversion rate (quantitative, sequential), "
     "switchable by a parameter to shot count, xG per shot or goals minus xG per 100 shots. Cells with fewer than 10 shots are filtered out.",
     "{Locate, distribution} and {discover, features}: where on the pitch shots are taken and where they are scored (O1).",
     "Square marks positioned on the real pitch geometry (a drawn pitch is mapped as a Tableau background image to the StatsBomb coordinates), "
-    "colour = a sequential cream-to-dark-red heat scale. Interaction: filtered by clicking a club in V4, tooltips show shots, goals, conversion, xG per shot and goals - xG.",
+    "colour = a sequential cream-to-dark-red heat scale. Interaction: filtered by clicking a club in C4, tooltips show shots, goals, conversion, xG per shot and goals - xG.",
     f"Goals are a close-range phenomenon: shots from the six-yard box convert {pct(Z['Six-yard box']['conv'])}, central-box shots "
     f"{pct(Z['Central box']['conv'])}, but edge-of-box and outside shots only {pct(Z['Edge / outside box']['conv'], 1)}. "
     f"{pct(X['V1_share_shots_outside_box'])} of non-penalty shots come from outside the box and produce only {pct(X['V1_share_goals_outside_box'])} of "
     "goals: a coaching implication is that recycling possession beats a speculative shot.",
     "Heat map of shot conversion on a drawn half pitch, darkest in front of goal.")
-vis("V2", "Can we trust xG?", 1,
+vis("C2", "Can we trust xG?", 1,
     "Items: shots grouped into 11 xG bands (ordinal). Attributes: mean predicted xG and observed goal rate (quantitative, 0-1), shot count.",
     "{Compare, similarity} between prediction and outcome: a calibration check that justifies using xG as the yardstick for every later view.",
     "Point marks: x = mean predicted xG, y = actual goal rate, size = shots; a dual axis draws the perfect-calibration diagonal as a teal line "
@@ -270,7 +270,7 @@ vis("V2", "Can we trust xG?", 1,
     f"shots produced {n(X['V2_total_goals_np'])} goals from {X['V2_total_xg_np']:.0f} xG. xG is therefore a fair, unbiased baseline at the "
     "aggregate level, although it cannot say which individual shots will go in.",
     "Calibration plot with dots following the diagonal line.")
-vis("V3", "How does a chance become a goal? Parallel sets", 1,
+vis("C3", "How does a chance become a goal? Parallel sets", 1,
     "Items: shots. Four categorical attributes per shot: delivery (assist type, 7 levels), phase of play (open play, counter-attack, set piece, "
     "penalty), body part (3) and outcome (goal, saved, blocked, off target). Value: shot count for every combination of adjacent levels.",
     "{Discover, dependencies} between categorical attributes and {trace, paths} from how a chance is created to how it ends (O1).",
@@ -288,12 +288,12 @@ vis("V3", "How does a chance become a goal? Parallel sets", 1,
     f"well above open play ({pct(SETS['open_conversion'], 1)}) and set pieces ({pct(SETS['setpiece_conversion'], 1)}).",
     "Parallel sets with four axes (delivery, phase, body part, outcome) joined by ribbons, goal ribbons in red.")
 TOP = TRM["top"]
-vis("V4", "Who creates the chances? Treemap", 1,
+vis("C4", "Who creates the chances? Treemap", 1,
     "Items: the 80 clubs, each with one quantitative value (season xG, the sum over its shots) and one categorical attribute (league).",
     "{Summarize, distribution} and {compare} each club's part of the whole: how concentrated is chance creation (O1).",
     "Treemap: area = xG, colour hue = league (the same league colours as every other page), label = a broadcast-style 3-letter club code. "
     "A first version nested clubs inside their leagues, but in a 700-pixel zone the squarified layout gave the largest clubs thin slivers that "
-    "Tableau cannot label, so we kept a single level and let colour carry the league. Clicking a club filters the pitch, V2 and the KPI tiles to it.",
+    "Tableau cannot label, so we kept a single level and let colour carry the league. Clicking a club filters the pitch, C2 and the KPI tiles to it.",
     f"{TOP[0][0]} ({TOP[0][2]:.0f} non-penalty xG), {TOP[1][0]} ({TOP[1][2]:.0f}) and {TOP[2][0]} ({TOP[2][2]:.0f}) are the largest blocks; the "
     f"top ten clubs create {pct(TRM['top10_share'])} of all chances (an even split would be 12.5%) and the biggest creator {TRM['ratio_top_bottom']:.0f} "
     f"times as much as the smallest ({TRM['bottom'][-1][0]}, {TRM['bottom'][-1][2]:.0f}). The four leagues contribute almost equal areas "
@@ -301,7 +301,7 @@ vis("V4", "Who creates the chances? Treemap", 1,
     "Treemap of 80 clubs sized by expected goals, coloured by league.")
 
 # ---- Dashboard 2
-vis("V5", "Whose league table lies the most?", 2,
+vis("L1", "Whose league table lies the most?", 2,
     "Key: team (categorical). Values: actual points and expected points (quantitative, sequential) and their gap (diverging). Top N parameter.",
     "{Identify, outliers} and {compare} each club's result with the result its chances deserved (O2).",
     "Dumbbell chart: two point marks per team on one position axis joined by a line, colour = actual (dark navy) vs expected (teal), label = signed gap. "
@@ -311,17 +311,17 @@ vis("V5", "Whose league table lies the most?", 2,
     f"{TOU['xpts']:.1f} expected ({TOU['gap']:+.1f}), the 3rd-best chance quality in Ligue 1 but 17th in the table. Implication: one season's table "
     "should not decide a manager's job.",
     "Dumbbell chart of actual vs expected points for the clubs with the largest gaps.")
-vis("V6", "Attack vs defence", 2,
+vis("L2", "Attack vs defence", 2,
     "Key: team. Values: xG created and conceded per match (quantitative), points per match (size), league (categorical).",
     "{Identify, clusters and extremes} in the two-dimensional space of attack and defence quality (O2).",
     "Scatter plot with the y axis reversed so 'up' is always better, median reference lines splitting four quadrants, colour = league, size = points "
-    "per match. Clicking a team sets the Team parameter for V8 (a parameter action) and filters V7 to its players.",
+    "per match. Clicking a team sets the Team parameter for L4 (a parameter action) and filters L3 to its players.",
     f"Barcelona create the most ({X['V6_best_attack'][0]['xgf_pm']:.2f} xG per match) and Juventus concede the least "
     f"({X['V6_best_defence'][0]['xga_pm']:.2f}); PSG, Barcelona and Juventus sit deep in the top-right quadrant. Leicester created plenty "
     f"({LEI['xgf'] / 38:.2f} xG per match) but conceded an ordinary {LEI['xga'] / 38:.2f}, close to the median: its title owed much to conceding "
     f"{LEI['ga']:.0f} goals from {LEI['xga']:.1f} xG against.",
     "Scatter plot of xG created vs xG conceded per match, one dot per team.")
-vis("V7", "Clinical finisher or lucky streak?", 2,
+vis("L3", "Clinical finisher or lucky streak?", 2,
     "Items: players with at least N non-penalty shots (parameter). Values: shots (quantitative) and finishing z-score = (goals - npxG) / "
     "sqrt(sum xG(1 - xG)), the standardised gap under the null hypothesis that the player finishes like an average shooter.",
     "{Identify, outliers} beyond the variation expected by chance, the question a recruitment scout must answer (O2).",
@@ -331,17 +331,17 @@ vis("V7", "Clinical finisher or lucky streak?", 2,
     f"{EXP_SIDE}, and only {X['V7_under']} below. Bale (z = {X['V7_top_z'][0]['finishing_z']:.1f}), Ibrahimovic and Suarez lead. The asymmetry "
     "suggests both real finishing skill at the elite level and survivorship (poor finishers lose minutes); most 'hot' strikers sit inside the band.",
     "Funnel-style scatter of player finishing z-scores against shots, with reference lines at plus and minus 1.96.")
-vis("V8", "The season race", 2,
+vis("L4", "The season race", 2,
     "Key: match number 1-38 (ordinal, sequential). Values: cumulative points and cumulative expected points (quantitative) for one team.",
     "{Discover, trend} of over- or under-performance through the season for the selected team (O2).",
     "Two line marks on a shared position axis (lines suit the ordered key), colour = actual vs expected. The team comes from the Team parameter or "
-    "from a click in V6.",
+    "from a click in L2.",
     f"Leicester's gap was already +{X['V8_leicester_gap_at_19']:.1f} points at the halfway mark and widened steadily to +{X['V8_leicester_final_gap']:.1f}: "
     "not one lucky spell but a season-long run of out-finishing and out-keeping its chances.",
     "Two cumulative lines, actual points above expected points, for Leicester City.")
 
 # ---- Dashboard 3
-vis("V9", "When are goals scored?", 3,
+vis("S1", "When are goals scored?", 3,
     "Key: 5-minute window (ordinal, 20 levels including the two stoppage-time bins) x league. Values: goals and xG (quantitative).",
     "{Discover, trend} of scoring through the match and {compare} actual with expected goals per window (O3).",
     "Small multiples: one row per league with a shared x axis, two line marks per row (goals dark navy, xG teal).",
@@ -350,17 +350,17 @@ vis("V9", "When are goals scored?", 3,
     f"window, except minutes 80-84, which produced {X['V9_bins']['80-84']['goals']} goals from {X['V9_bins']['80-84']['xg']:.0f} xG: late in the "
     "match tired defenders concede more from the same chances.",
     "Four rows of line charts showing goals and xG by 5-minute window.")
-vis("V10", "Do teams attack more when they are losing?", 3,
+vis("S2", "Do teams attack more when they are losing?", 3,
     "Key: game state (ordinal: trailing < level < leading) x league. Value: xG per 90 minutes in that state, exposure-adjusted from the minutes "
     "each team spent in each state.",
     "{Discover, trend} and {compare} attacking output across game states (O3).",
     "Line marks across the three ordered states, colour = league, labels = values. Rates are per 90 minutes in the state, so leaders are not penalised "
     "for leading less often.",
-    f"Trailing teams take more shots ({V10['Trailing']['shots90']:.1f} vs {V10['Leading']['shots90']:.1f} per 90) but from worse positions "
-    f"({V10['Trailing']['xg_per_shot']:.3f} vs {V10['Leading']['xg_per_shot']:.3f} xG per shot); leading teams create the most xG per 90 "
-    f"({V10['Leading']['xg90']:.2f} vs {V10['Trailing']['xg90']:.2f}) by countering into space. Part of the effect is selection: stronger teams lead more often.",
+    f"Trailing teams take more shots ({S2['Trailing']['shots90']:.1f} vs {S2['Leading']['shots90']:.1f} per 90) but from worse positions "
+    f"({S2['Trailing']['xg_per_shot']:.3f} vs {S2['Leading']['xg_per_shot']:.3f} xG per shot); leading teams create the most xG per 90 "
+    f"({S2['Leading']['xg90']:.2f} vs {S2['Trailing']['xg90']:.2f}) by countering into space. Part of the effect is selection: stronger teams lead more often.",
     "Line chart of xG per 90 minutes across trailing, level and leading, one line per league.")
-vis("V11", "Where is home advantage strongest?", 3,
+vis("S3", "Where is home advantage strongest?", 3,
     "Items: clubs located at their home stadium (geographic, latitude/longitude from OpenStreetMap). Value: home minus away points per match "
     "(quantitative, diverging around 0).",
     "{Locate, extremes} of home advantage and {compare} leagues (O3).",
@@ -371,7 +371,7 @@ vis("V11", "Where is home advantage strongest?", 3,
     f"{X['V11_top'][0]['Home']:.2f} points per home match but {X['V11_top'][0]['Away']:.2f} away; {X['V11_n_negative']} clubs, led by Marseille, did "
     "better away from home.",
     "Map of Western Europe with a circle per club coloured by home advantage.")
-vis("V12", "Does scoring change as the season goes on?", 3,
+vis("S4", "Does scoring change as the season goes on?", 3,
     "Key: blocks of four matchweeks (ordinal) x league. Value: goals per match (quantitative).",
     "{Discover, trend} across the season (O3).",
     "Line marks over the ordered key, colour = league; four-week blocks smooth week-to-week noise without table calculations.",
@@ -381,15 +381,15 @@ vis("V12", "Does scoring change as the season goes on?", 3,
     "Line chart of goals per match by four-week block, one line per league.")
 
 # ---- Dashboard 4
-vis("V13", "Does the side that creates more win?", 4,
+vis("M1", "Does the side that creates more win?", 4,
     "Key: xG margin band (ordinal, 5 levels). Value: share of matches the xG winner won, drew or lost (part-to-whole, categorical colour).",
     "{Identify, correlation} between chance dominance and result (O4).",
-    "100% stacked horizontal bars, colour = verdict (blue won, gold draw, red lost), labels = shares. Clicking a band filters V14 and V15.",
-    f"The side with more xG wins only {pct(S['xg_better_side_wins'])} of all matches. When the margin is under 0.5 xG it wins {pct(V13['0-0.5']['won'])} "
-    f"and loses {pct(V13['0-0.5']['lost'])}, close to a coin toss; with a margin of 2 xG or more it wins {pct(V13['2-99']['won'])} and loses only "
-    f"{pct(V13['2-99']['lost'])}.",
+    "100% stacked horizontal bars, colour = verdict (blue won, gold draw, red lost), labels = shares. Clicking a band filters M2 and M3.",
+    f"The side with more xG wins only {pct(S['xg_better_side_wins'])} of all matches. When the margin is under 0.5 xG it wins {pct(M1['0-0.5']['won'])} "
+    f"and loses {pct(M1['0-0.5']['lost'])}, close to a coin toss; with a margin of 2 xG or more it wins {pct(M1['2-99']['won'])} and loses only "
+    f"{pct(M1['2-99']['lost'])}.",
     "Stacked bars showing the result for the xG winner by margin band.")
-vis("V14", "Does pre-match strength decide who creates the chances?", 4,
+vis("M2", "Does pre-match strength decide who creates the chances?", 4,
     "Key: pre-match Elo gap band (ordinal, -400 to +400). Value: home share of the match's xG (quantitative 0-1), one item per match.",
     "{Identify, correlation} between strength and chance share and {summarize, distribution} within each band (O4).",
     "Box-and-dot plot: one point per match over an orange interquartile box and a median line per band (drawn as a Gantt bar on a synchronised axis), y fixed to 0-1, so both the spread and the overlap between bands stay visible.",
@@ -397,7 +397,7 @@ vis("V14", "Does pre-match strength decide who creates the chances?", 4,
     f"{pct(X['V14_bands']['400']['median'])} when it is 400 points stronger (r = {X['V14_corr']:.2f}), but the boxes overlap widely: strength sets the "
     "expectation, not the match.",
     "Box plots of home xG share by Elo gap band.")
-vis("V15", "Did the betting market see it coming?", 4,
+vis("M3", "Did the betting market see it coming?", 4,
     "Items: matches. Values: pre-match market probability of a home win (Pinnacle closing odds, margin removed) and post-match probability implied "
     "by the shots (quantitative 0-1); result (categorical).",
     "{Identify, correlation} between expectation before and evidence after the match (O4).",
@@ -406,7 +406,7 @@ vis("V15", "Did the betting market see it coming?", 4,
     f"n = {X['V15_heavy_home_fav']['n']}) won {pct(X['V15_heavy_home_fav']['home_win'])}, above the {pct(X['V15_heavy_home_fav']['mean_market'])} the "
     "market implied. Red dots in the top-right corner are true upsets in which the favourite also out-created its opponent.",
     "Scatter plot of market vs xG win probability coloured by result.")
-vis("V16", "Style DNA: parallel coordinates of every club", 4,
+vis("M4", "Style DNA: parallel coordinates of every club", 4,
     "Items: the 80 clubs. Eight quantitative attributes per club (possession, field tilt, pressing as PPDA, height of defensive actions, average "
     "pass length, crosses per match, non-penalty xG for and against per match), each recomputed as a season ratio for the current controls; league "
     "(categorical).",
@@ -414,7 +414,7 @@ vis("V16", "Style DNA: parallel coordinates of every club", 4,
     "Parallel coordinates: one vertical axis per attribute, each min-max scaled from the lowest club (bottom) to the highest (top), with pressing and "
     "xG against flipped so that up always means more pressing and better defence; one line per club coloured by league. The selected club is "
     "drawn as a thick dark navy line on a second, synchronised axis so it is never hidden. Axis order puts related attributes next to each other, "
-    "because only adjacent axes can be compared. Clicking a line loads that club into page 5 (parameter action).",
+    "because only adjacent axes can be compared. Clicking a line loads that club into the Club Lab (parameter action).",
     f"Lines run parallel between possession, field tilt and chances made (rank correlations with points {STY['spearman_vs_points']['Possession']:.2f}, "
     f"{STY['spearman_vs_points']['Field tilt']:.2f} and {STY['spearman_vs_points']['Chances made']:.2f}), and cross between possession and pass length "
     f"(rho = {STY['passlen_vs_possession_rho']:.2f}): teams that keep the ball pass short. Pressing goes with a high line (rho = "
@@ -425,14 +425,14 @@ vis("V16", "Style DNA: parallel coordinates of every club", 4,
 # ---- Dashboard 5
 LEI_N = NET["examples"]["Leicester City"]
 BAR_N = NET["examples"]["Barcelona"]
-vis("V17", "Who passes to whom? Passing network on the pitch", 5,
+vis("A1", "Who passes to whom? Passing network on the pitch", 5,
     "A network: nodes = the 14 most-used players of the selected club, positioned at their average location when passing or receiving "
     "(spatial); links = pairs, weighted by completed open-play passes between them in either direction over the season; node size = passes made "
     "plus received; position group (categorical). Computed from all on-ball events of the season.",
     "{Explore, topology}: which players are the hubs and which channels the ball travels through, and {compare} clubs (O5).",
     "Node-link diagram on a pitch drawn from line geometry (StatsBomb coordinates, attacking left to right). Because positions carry meaning, a "
     "force-directed layout would discard information, so the pitch is the layout. Only the 30 heaviest links are drawn to avoid a hairball; link "
-    "width = passes, node colour = position group. Hovering a player highlights him in V18.",
+    "width = passes, node colour = position group. Hovering a player highlights him in A2.",
     f"Leicester's network funnels through Danny Drinkwater, who takes part in {pct(LEI_N['hub_share'])} of the passes among the 14 (the median "
     f"hub across 80 clubs: {pct(NET['hub_share_median'])}), and the heaviest links run down the right towards Mahrez. Barcelona's is flatter "
     f"(hub {BAR_N['hub']}, {pct(BAR_N['hub_share'])}) and carries twice the traffic: {n(BAR_N['internal_passes'])} passes among its 14 against Leicester's "
@@ -441,25 +441,25 @@ vis("V17", "Who passes to whom? Passing network on the pitch", 5,
     "Passing network of Leicester City drawn on a football pitch, Drinkwater at the centre.")
 LTP = MAT["leicester_top_pairs"]
 assert LTP[2][0] == LTP[0][1] and LTP[2][1] == LTP[0][0], "return pass is not the 3rd pair any more"
-vis("V18", "The same network as a matrix", 5,
-    "The same weighted graph as V17, but directed: rows = passer, columns = receiver (both the 14 players), cell value = completed open-play passes.",
-    "{Lookup and compare} the strength and direction of every pair, including the weak pairs V17 hides (O5).",
+vis("A2", "The same network as a matrix", 5,
+    "The same weighted graph as A1, but directed: rows = passer, columns = receiver (both the 14 players), cell value = completed open-play passes.",
+    "{Lookup and compare} the strength and direction of every pair, including the weak pairs A1 hides (O5).",
     "Adjacency matrix: square marks with sequential blue luminance and the count as a label. Rows and columns are ordered by average pitch position "
     "from the goalkeeper to the most advanced player, a domain ordering that places defenders' passes in the top-left block and attacking "
     "combinations bottom-right. Matrices scale to dense graphs and show direction without crossings, the classic trade-off against node-link.",
     f"The strongest Leicester pair is {LTP[0][0]} to {LTP[0][1]} ({LTP[0][2]} passes), and the return pass, {LTP[2][0].split()[-1]} to "
     f"{LTP[2][1].split()[-1]}, is weaker ({LTP[2][2]}): the matrix "
-    f"shows the direction that V17 averages away. Vardy receives most from {MAT['leicester_to_vardy'][0][0]} ({MAT['leicester_to_vardy'][0][1]}) and "
+    f"shows the direction that A1 averages away. Vardy receives most from {MAT['leicester_to_vardy'][0][0]} ({MAT['leicester_to_vardy'][0][1]}) and "
     f"{MAT['leicester_to_vardy'][1][0]} ({MAT['leicester_to_vardy'][1][1]}), while the goalkeeper starts only {pct(MAT['leicester_gk_share'], 1)} "
     f"of the passes. Barcelona's busiest pair, {MAT['barcelona_top_pairs'][0][0]} to {MAT['barcelona_top_pairs'][0][1]}, made "
     f"{MAT['barcelona_top_pairs'][0][2]} passes, about twice Leicester's.",
     "Matrix of passes between 14 Leicester players, darker cells for more passes.")
-vis("V19", "Style radar: one club against its league", 5,
-    "The eight style attributes of V16 for the selected club and the other clubs of its league, each scaled between the lowest and highest of all 80 clubs.",
+vis("A3", "Style radar: one club against its league", 5,
+    "The eight style attributes of M4 for the selected club and the other clubs of its league, each scaled between the lowest and highest of all 80 clubs.",
     "{Summarize} one club's style and {compare} it with its league (O5).",
-    "Radar (star) plot: the same axes as V16 in radial instead of parallel orientation, rings at the lowest, middle and highest club. The "
+    "Radar (star) plot: the same axes as M4 in radial instead of parallel orientation, rings at the lowest, middle and highest club. The "
     "selected club is a filled deep-blue polygon, the other clubs of its league thin light-blue outlines. Radial layouts make a single profile easy to "
-    "recognise as a shape but are worse than parallel axes for reading values, so V16 stays the view for comparison and V19 the view for one club.",
+    "recognise as a shape but are worse than parallel axes for reading values, so M4 stays the view for comparison and A3 the view for one club.",
     f"Leicester's polygon is a lopsided shape: long on pass length and chances made, short on possession and pressing; Barcelona's is the "
     f"opposite, the largest shape in La Liga: {ordn(STY['barcelona_rank']['Possession'])} of 80 in possession, {ordn(STY['barcelona_rank']['Field tilt'])} in field tilt and {ordn(STY['barcelona_rank']['Chances made'])} in chances made.",
     "Radar plot with eight axes, Leicester City's polygon in deep blue over the outlines of the other Premier League clubs.")
@@ -471,15 +471,15 @@ bl(["The data are complete for four leagues and validated end to end (every scor
     "Expected values (xG, xPts, z-scores) and exposure-adjusted rates turn noisy counts into fair comparisons, which is exactly the stakeholders' need.",
     "Idioms follow the data types: lines only for ordered keys, dumbbells and box plots for comparisons, a real pitch for spatial data, parallel "
     "sets for categorical flows, parallel coordinates and a radar for multivariate style, and a node-link diagram paired with a matrix for the network.",
-    "Interaction is linked across all nine data sources through shared parameters, and parameter actions connect V6 and V16 to the season race "
+    "Interaction is linked across all nine data sources through shared parameters, and parameter actions connect L2 and M4 to the season race "
     "and to the team-anatomy page."])
 h2("Weaknesses and limitations")
 bl(["xG is StatsBomb's proprietary model; it does not include the shooter's skill or the goalkeeper, so 'luck' partly includes finishing and keeping quality.",
-    "One season only: skill estimates (V7) would be more reliable over several seasons; StatsBomb's open data has no other complete season for these leagues.",
+    "One season only: skill estimates (L3) would be more reliable over several seasons; StatsBomb's open data has no other complete season for these leagues.",
     "Elo ratings are computed within each league, so they compare clubs inside a league but not across leagues; market probabilities fill that gap.",
-    "Game-state results mix tactics with selection (strong teams lead more often); V10 adjusts for exposure but not for team strength.",
-    "The xG-based win probability in V15 is measured after the match, so it is evidence, not a competing forecast.",
-    "Passing networks (V17, V18) are season totals of each club's 14 most-used players, so they ignore the matchweek control and blur tactical changes."])
+    "Game-state results mix tactics with selection (strong teams lead more often); S2 adjusts for exposure but not for team strength.",
+    "The xG-based win probability in M3 is measured after the match, so it is evidence, not a competing forecast.",
+    "Passing networks (A1, A2) are season totals of each club's 14 most-used players, so they ignore the matchweek control and blur tactical changes."])
 h2("Lessons learned")
 bl(["Most of the effort was data work: event JSON had to be flattened, re-scored and validated before any chart was honest.",
     "Definitions matter: StatsBomb tags whole possessions 'From Throw In' or 'From Free Kick', which first labelled 40% of all xG as set-piece xG; "

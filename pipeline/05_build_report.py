@@ -25,8 +25,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 C = importlib.import_module(os.environ.get("REPORT_CONTENT", "report_content"))
 ABSTRACT, B, DSH, KEYWORDS, MN, REF_NUM, REF_ORDER, REFS, ROOT, TEAM, TITLE = (
     C.ABSTRACT, C.B, C.DSH, C.KEYWORDS, C.MN, C.REF_NUM, C.REF_ORDER, C.REFS, C.ROOT, C.TEAM, C.TITLE)
-TEASER = getattr(C, "TEASER", (DSH / "Start_Here.png", "The workbook opens on a guide page that states the question, the stakeholders, how to use "
-                               "the shared controls and the data sources.", "The Start Here page of the Beyond the Scoreline Tableau workbook."))
+TEASER = getattr(C, "TEASER", (DSH / "Kick-off.png", "The workbook opens on a guide page that states the question, the stakeholders, how to use "
+                               "the shared controls and the data sources.", "The Kick-off page of the Beyond the Scoreline Tableau workbook."))
 OUT_STEM = getattr(C, "OUT_STEM", "Project_Report_BeyondTheScoreline")
 TEX_STEM = getattr(C, "TEX_STEM", "beyond_the_scoreline_report")
 LATEX_DIR = getattr(C, "LATEX_DIR", ROOT / "report" / "latex")
@@ -114,7 +114,7 @@ def build_latex():
             _, rows, cap, widths, label, wide = b
             env = "table*" if wide else "table"
             tw = r"\linewidth" if wide else r"\columnwidth"
-            spec = "".join(rf"p{{{w:.2f}{tw}}}" for w in widths)
+            spec = "".join(rf">{{\raggedright\arraybackslash}}p{{\dimexpr{w:.3f}{tw}-2\tabcolsep\relax}}" for w in widths)   # widths sum to the full column
             lines = [r"\toprule", " & ".join(r"\textbf{" + tex_escape(c) + "}" for c in rows[0]) + r" \\", r"\midrule"]
             lines += [" & ".join(tex_inline(str(c)) for c in r) + r" \\" for r in rows[1:]]
             lines.append(r"\bottomrule")
@@ -123,7 +123,6 @@ def build_latex():
                         rf"\begin{{tabular}}{{{spec}}}" + "\n".join(lines) + rf"\end{{tabular}}\end{{{env}}}")
     authors = ", ".join(MN[:-1]) + ", and " + MN[-1]
     tex = rf"""\documentclass[journal]{{vgtc}}
-\let\ifpdf\relax
 \onlineid{{0}}
 \vgtccategory{{{CATEGORY}}}
 \title{{{tex_escape(TITLE)}}}
@@ -141,6 +140,7 @@ def build_latex():
 }}
 \graphicspath{{{{figures/}}}}
 \usepackage{{booktabs}}
+\usepackage{{array}}
 \usepackage{{mathptmx}}
 \usepackage{{enumitem}}
 \begin{{document}}
@@ -155,6 +155,10 @@ def build_latex():
     (out / f"{TEX_STEM}.tex").write_text(tex, encoding="utf-8")
     bib = []
     for k, r in REFS.items():
+        r = dict(r)
+        if not r["author"].startswith("{"):          # BibTeX separates names with "and" only
+            r["author"] = re.sub(r",\s*(?:and\s+)?", " and ", r["author"])
+        r["title"] = "{" + r["title"] + "}"            # keep capitals (OpenFEMA, ONI, NWS) as written
         fields = ",\n".join(f"  {f} = {{{v}}}" for f, v in r.items() if f != "type")
         bib.append(f"@{r['type']}{{{k},\n{fields}\n}}")
     (out / "references.bib").write_text("\n\n".join(bib), encoding="utf-8")

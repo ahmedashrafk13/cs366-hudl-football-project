@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "pipeline" / os.environ.get("CAPTURE_SCRIPT", "03_build_workbook.py")
 OUT = ROOT / os.environ.get("CAPTURE_OUT", "figures/dashboards")
 OUT.mkdir(parents=True, exist_ok=True)
-DASHES = os.environ["CAPTURE_DASHES"].split("|") if os.environ.get("CAPTURE_DASHES") else ["Start Here", "1 Where Goals Come From", "2 Skill or Luck", "3 Time Score and Venue", "4 Strength Markets and Style", "5 Team Anatomy"]
+DASHES = os.environ["CAPTURE_DASHES"].split("|") if os.environ.get("CAPTURE_DASHES") else ["Kick-off", "Chances", "Luck", "Match Situation", "Markets & Style", "Club Lab"]
 TABLEAU = r"C:\Program Files\Tableau\Tableau 2026.2\bin\tableau.exe"
 
 
@@ -76,7 +76,7 @@ for name in targets:
     dash = img.crop((ox, oy, ox + 1600, oy + 860))
     dash.save(OUT / f"{slug}.png")
     for sheet, sx, sy, sw, sh in layout.get(name, []):
-        if sheet[:1] in "VERCTG" and sheet[1:2].isdigit():
+        if sheet[:1].isalpha() and sheet[1:2].isdigit():
             dash.crop((sx, sy, sx + sw, sy + sh)).save(OUT / f"{sheet.split()[0]}_{slug}.png")
     print(f"{name}: origin {ox},{oy}, {time.time() - t0:.0f}s", flush=True)
 kill()
