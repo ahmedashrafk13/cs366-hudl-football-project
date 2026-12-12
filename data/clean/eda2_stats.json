@@ -1,0 +1,501 @@
+{
+ "summary": {
+  "Avg pass length (m)": {
+   "n": 3034,
+   "mean": 20.135,
+   "median": 20.027,
+   "sd": 1.793,
+   "min": 14.182,
+   "q1": 18.915,
+   "q3": 21.261,
+   "max": 28.36,
+   "skew": 0.292
+  },
+  "Defenders in cone": {
+   "n": 37488,
+   "mean": 1.732,
+   "median": 2.0,
+   "sd": 1.001,
+   "min": 0.0,
+   "q1": 1.0,
+   "q3": 2.0,
+   "max": 9.0,
+   "skew": 1.403
+  },
+  "Goals scored": {
+   "n": 3034,
+   "mean": 1.317,
+   "median": 1.0,
+   "sd": 1.236,
+   "min": 0.0,
+   "q1": 0.0,
+   "q3": 2.0,
+   "max": 10.0,
+   "skew": 1.188
+  },
+  "Market P(home win)": {
+   "n": 1517,
+   "mean": 0.451,
+   "median": 0.448,
+   "sd": 0.182,
+   "min": 0.028,
+   "q1": 0.325,
+   "q3": 0.573,
+   "max": 0.934,
+   "skew": 0.19
+  },
+  "PPDA": {
+   "n": 3034,
+   "mean": 14.147,
+   "median": 12.683,
+   "sd": 6.31,
+   "min": 4.115,
+   "q1": 9.938,
+   "q3": 16.8,
+   "max": 101.667,
+   "skew": 2.507
+  },
+  "Possession share": {
+   "n": 3034,
+   "mean": 0.5,
+   "median": 0.5,
+   "sd": 0.102,
+   "min": 0.224,
+   "q1": 0.426,
+   "q3": 0.574,
+   "max": 0.776,
+   "skew": -0.0
+  },
+  "Shot angle (deg)": {
+   "n": 37488,
+   "mean": 24.741,
+   "median": 19.12,
+   "sd": 15.361,
+   "min": 0.0,
+   "q1": 14.828,
+   "q3": 30.05,
+   "max": 180.0,
+   "skew": 2.252
+  },
+  "Shot distance (m)": {
+   "n": 37488,
+   "mean": 17.96,
+   "median": 17.59,
+   "sd": 7.995,
+   "min": 0.58,
+   "q1": 11.42,
+   "q3": 23.82,
+   "max": 81.23,
+   "skew": 0.571
+  },
+  "Shots taken": {
+   "n": 3034,
+   "mean": 12.488,
+   "median": 12.0,
+   "sd": 5.033,
+   "min": 0.0,
+   "q1": 9.0,
+   "q3": 16.0,
+   "max": 37.0,
+   "skew": 0.708
+  },
+  "Total goals": {
+   "n": 1517,
+   "mean": 2.635,
+   "median": 2.0,
+   "sd": 1.647,
+   "min": 0.0,
+   "q1": 1.0,
+   "q3": 4.0,
+   "max": 12.0,
+   "skew": 0.609
+  },
+  "xG created": {
+   "n": 3034,
+   "mean": 1.235,
+   "median": 1.092,
+   "sd": 0.755,
+   "min": 0.0,
+   "q1": 0.671,
+   "q3": 1.636,
+   "max": 5.723,
+   "skew": 1.203
+  },
+  "xG per shot": {
+   "n": 37488,
+   "mean": 0.092,
+   "median": 0.05,
+   "sd": 0.122,
+   "min": 0.0,
+   "q1": 0.026,
+   "q3": 0.099,
+   "max": 0.995,
+   "skew": 3.248
+  }
+ },
+ "xg_share_below_005": 0.5,
+ "xg_share_above_03": 0.062,
+ "total_goals_mode": 2,
+ "total_goals_mean": 2.635,
+ "total_goals_var": 2.712,
+ "share_matches_0_goals": 0.08,
+ "share_matches_5plus": 0.13,
+ "max_goals_match": "Real Madrid 10-2 Rayo Vallecano",
+ "max_goals": 12,
+ "corr": {
+  "Points": {
+   "Points": 1.0,
+   "xG difference per match": 0.889,
+   "xG for per match": 0.792,
+   "xG against per match": -0.783,
+   "Possession": 0.645,
+   "Field tilt": 0.679,
+   "PPDA": -0.424,
+   "Pass length (m)": -0.599,
+   "Crosses per match": 0.227,
+   "Pre-season Elo": 0.76
+  },
+  "xG difference per match": {
+   "Points": 0.889,
+   "xG difference per match": 1.0,
+   "xG for per match": 0.908,
+   "xG against per match": -0.861,
+   "Possession": 0.714,
+   "Field tilt": 0.778,
+   "PPDA": -0.492,
+   "Pass length (m)": -0.624,
+   "Crosses per match": 0.368,
+   "Pre-season Elo": 0.786
+  },
+  "xG for per match": {
+   "Points": 0.792,
+   "xG difference per match": 0.908,
+   "xG for per match": 1.0,
+   "xG against per match": -0.568,
+   "Possession": 0.694,
+   "Field tilt": 0.709,
+   "PPDA": -0.496,
+   "Pass length (m)": -0.538,
+   "Crosses per match": 0.396,
+   "Pre-season Elo": 0.756
+  },
+  "xG against per match": {
+   "Points": -0.783,
+   "xG difference per match": -0.861,
+   "xG for per match": -0.568,
+   "xG against per match": 1.0,
+   "Possession": -0.559,
+   "Field tilt": -0.666,
+   "PPDA": 0.364,
+   "Pass length (m)": 0.572,
+   "Crosses per match": -0.241,
+   "Pre-season Elo": -0.626
+  },
+  "Possession": {
+   "Points": 0.645,
+   "xG difference per match": 0.714,
+   "xG for per match": 0.694,
+   "xG against per match": -0.559,
+   "Possession": 1.0,
+   "Field tilt": 0.882,
+   "PPDA": -0.576,
+   "Pass length (m)": -0.827,
+   "Crosses per match": 0.189,
+   "Pre-season Elo": 0.718
+  },
+  "Field tilt": {
+   "Points": 0.679,
+   "xG difference per match": 0.778,
+   "xG for per match": 0.709,
+   "xG against per match": -0.666,
+   "Possession": 0.882,
+   "Field tilt": 1.0,
+   "PPDA": -0.569,
+   "Pass length (m)": -0.752,
+   "Crosses per match": 0.418,
+   "Pre-season Elo": 0.754
+  },
+  "PPDA": {
+   "Points": -0.424,
+   "xG difference per match": -0.492,
+   "xG for per match": -0.496,
+   "xG against per match": 0.364,
+   "Possession": -0.576,
+   "Field tilt": -0.569,
+   "PPDA": 1.0,
+   "Pass length (m)": 0.349,
+   "Crosses per match": -0.267,
+   "Pre-season Elo": -0.491
+  },
+  "Pass length (m)": {
+   "Points": -0.599,
+   "xG difference per match": -0.624,
+   "xG for per match": -0.538,
+   "xG against per match": 0.572,
+   "Possession": -0.827,
+   "Field tilt": -0.752,
+   "PPDA": 0.349,
+   "Pass length (m)": 1.0,
+   "Crosses per match": -0.07,
+   "Pre-season Elo": -0.625
+  },
+  "Crosses per match": {
+   "Points": 0.227,
+   "xG difference per match": 0.368,
+   "xG for per match": 0.396,
+   "xG against per match": -0.241,
+   "Possession": 0.189,
+   "Field tilt": 0.418,
+   "PPDA": -0.267,
+   "Pass length (m)": -0.07,
+   "Crosses per match": 1.0,
+   "Pre-season Elo": 0.349
+  },
+  "Pre-season Elo": {
+   "Points": 0.76,
+   "xG difference per match": 0.786,
+   "xG for per match": 0.756,
+   "xG against per match": -0.626,
+   "Possession": 0.718,
+   "Field tilt": 0.754,
+   "PPDA": -0.491,
+   "Pass length (m)": -0.625,
+   "Crosses per match": 0.349,
+   "Pre-season Elo": 1.0
+  }
+ },
+ "dist_bins": {
+  "[0, 6)": {
+   "shots": 1427,
+   "conv": 0.401,
+   "xg": 0.399
+  },
+  "[6, 12)": {
+   "shots": 8875,
+   "conv": 0.162,
+   "xg": 0.151
+  },
+  "[12, 18)": {
+   "shots": 9076,
+   "conv": 0.107,
+   "xg": 0.103
+  },
+  "[18, 24)": {
+   "shots": 8993,
+   "conv": 0.044,
+   "xg": 0.044
+  },
+  "[24, 30)": {
+   "shots": 6854,
+   "conv": 0.022,
+   "xg": 0.024
+  },
+  "[30, 200)": {
+   "shots": 2263,
+   "conv": 0.017,
+   "xg": 0.01
+  }
+ },
+ "points_xgd_fit_resid": {
+  "Toulouse": -21.1,
+  "Torino": -13.2,
+  "Hellas Verona": -12.1,
+  "Sevilla": -11.9,
+  "Aston Villa": -11.8,
+  "Gazélec Ajaccio": -11.7,
+  "Olympique de Marseille": -11.7,
+  "Udinese": -10.9,
+  "Eibar": -9.1,
+  "Inter Milan": 9.5,
+  "West Ham United": 9.9,
+  "Real Madrid": 10.1,
+  "Stoke City": 10.6,
+  "Manchester United": 11.3,
+  "Bastia": 11.7,
+  "OGC Nice": 11.8,
+  "AS Roma": 12.1,
+  "Leicester City": 13.6,
+  "Villarreal": 14.3,
+  "Atlético Madrid": 15.2
+ },
+ "gpm_by_league": {
+  "La Liga": 2.74,
+  "Ligue 1": 2.52,
+  "Premier League": 2.7,
+  "Serie A": 2.58
+ },
+ "xgpm_by_league": {
+  "La Liga": 2.58,
+  "Ligue 1": 2.32,
+  "Premier League": 2.56,
+  "Serie A": 2.42
+ },
+ "conv_assist_body": {
+  "Cross | Foot / other": {
+   "conv": 0.167,
+   "n": 2345
+  },
+  "Cross | Header": {
+   "conv": 0.121,
+   "n": 2212
+  },
+  "Cut-back | Foot / other": {
+   "conv": 0.145,
+   "n": 655
+  },
+  "Cut-back | Header": {
+   "conv": 0.273,
+   "n": 11
+  },
+  "Ground pass | Foot / other": {
+   "conv": 0.064,
+   "n": 11699
+  },
+  "Ground pass | Header": {
+   "conv": 0.0,
+   "n": 1
+  },
+  "Lofted pass | Foot / other": {
+   "conv": 0.079,
+   "n": 4182
+  },
+  "Lofted pass | Header": {
+   "conv": 0.132,
+   "n": 621
+  },
+  "No assist (individual / rebound) | Foot / other": {
+   "conv": 0.09,
+   "n": 10129
+  },
+  "No assist (individual / rebound) | Header": {
+   "conv": 0.179,
+   "n": 324
+  },
+  "Set-piece delivery | Foot / other": {
+   "conv": 0.067,
+   "n": 1210
+  },
+  "Set-piece delivery | Header": {
+   "conv": 0.082,
+   "n": 2921
+  },
+  "Through ball | Foot / other": {
+   "conv": 0.309,
+   "n": 1153
+  },
+  "Through ball | Header": {
+   "conv": 0.16,
+   "n": 25
+  }
+ },
+ "outcome_mix": {
+  "La Liga": {
+   "Blocked": 0.229,
+   "Goal": 0.104,
+   "Off target": 0.417,
+   "Saved": 0.25
+  },
+  "Ligue 1": {
+   "Blocked": 0.227,
+   "Goal": 0.098,
+   "Off target": 0.423,
+   "Saved": 0.252
+  },
+  "Premier League": {
+   "Blocked": 0.293,
+   "Goal": 0.093,
+   "Off target": 0.383,
+   "Saved": 0.231
+  },
+  "Serie A": {
+   "Blocked": 0.256,
+   "Goal": 0.087,
+   "Off target": 0.43,
+   "Saved": 0.227
+  }
+ },
+ "home_ppm": {
+  "La Liga": 1.69,
+  "Ligue 1": 1.56,
+  "Premier League": 1.52,
+  "Serie A": 1.63
+ },
+ "away_ppm": {
+  "La Liga": 1.07,
+  "Ligue 1": 1.15,
+  "Premier League": 1.2,
+  "Serie A": 1.12
+ },
+ "goals_by_15": {
+  "[0, 15)": 476,
+  "[15, 30)": 518,
+  "[30, 45)": 531,
+  "[45, 60)": 651,
+  "[60, 75)": 579,
+  "[75, 90)": 644,
+  "[90, 200)": 170
+ },
+ "goals_pm_by_month": {
+  "2015-08": 2.24,
+  "2015-09": 2.72,
+  "2015-10": 2.66,
+  "2015-11": 2.57,
+  "2015-12": 2.31,
+  "2016-01": 2.91,
+  "2016-02": 2.53,
+  "2016-03": 2.66,
+  "2016-04": 2.75,
+  "2016-05": 2.96
+ },
+ "champ_final": {
+  "Leicester City": 81,
+  "Barcelona": 91,
+  "Juventus": 91,
+  "Paris Saint-Germain": 93
+ },
+ "champ_mw19": {
+  "Leicester City": 39,
+  "Barcelona": 45,
+  "Juventus": 39,
+  "Paris Saint-Germain": 51
+ },
+ "lei_first_top_match": 1,
+ "home_gpm_top": [
+  [
+   "Real Madrid",
+   3.68
+  ],
+  [
+   "Barcelona",
+   3.53
+  ],
+  [
+   "Paris Saint-Germain",
+   3.11
+  ]
+ ],
+ "home_gpm_bottom": [
+  [
+   "Troyes",
+   0.61
+  ],
+  [
+   "Aston Villa",
+   0.74
+  ],
+  [
+   "Real Betis",
+   0.89
+  ]
+ ],
+ "share_shots_in_box": 0.576,
+ "share_goals_in_box": 0.849,
+ "share_shots_six": 0.068,
+ "share_goals_six": 0.216,
+ "n_shots_np": 37488,
+ "n_goals_np": 3569,
+ "n_matches": 1517,
+ "n_team_matches": 3034,
+ "n_clubs": 80,
+ "n_stadiums": 77
+}

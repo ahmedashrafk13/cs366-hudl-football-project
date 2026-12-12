@@ -5,6 +5,8 @@ Project report in the IEEE VGTC journal template (content in report_content.py).
   deliverables/Project_Report_BeyondTheScoreline_LaTeX_Overleaf.zip              -> the same folder, zipped for upload
   deliverables/Project_Report_BeyondTheScoreline.docx                            -> same text, VGTC-style two-column Word version
 """
+import importlib
+import os
 import re
 import shutil
 import sys
@@ -19,7 +21,16 @@ from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
 sys.path.insert(0, str(Path(__file__).parent))
-from report_content import (ABSTRACT, B, DSH, KEYWORDS, MN, REF_NUM, REF_ORDER, REFS, ROOT, TEAM, TITLE)  # noqa: E402
+# REPORT_CONTENT selects the content module (default: the project report; eda_report_content = Assignment 2)
+C = importlib.import_module(os.environ.get("REPORT_CONTENT", "report_content"))
+ABSTRACT, B, DSH, KEYWORDS, MN, REF_NUM, REF_ORDER, REFS, ROOT, TEAM, TITLE = (
+    C.ABSTRACT, C.B, C.DSH, C.KEYWORDS, C.MN, C.REF_NUM, C.REF_ORDER, C.REFS, C.ROOT, C.TEAM, C.TITLE)
+TEASER = getattr(C, "TEASER", (DSH / "Start_Here.png", "The workbook opens on a guide page that states the question, the stakeholders, how to use "
+                               "the shared controls and the data sources.", "The Start Here page of the Beyond the Scoreline Tableau workbook."))
+OUT_STEM = getattr(C, "OUT_STEM", "Project_Report_BeyondTheScoreline")
+TEX_STEM = getattr(C, "TEX_STEM", "beyond_the_scoreline_report")
+LATEX_DIR = getattr(C, "LATEX_DIR", ROOT / "report" / "latex")
+CATEGORY = getattr(C, "CATEGORY", "Application")
 
 # ============================================================================ renderers
 UNI = {"→": r"$\rightarrow$", "≥": r"$\geq$", "×": r"$\times$", "–": "--", "—": "---", "ρ": r"$\rho$",
@@ -71,7 +82,7 @@ def tex_inline(t):
 
 
 def build_latex():
-    out = ROOT / "report" / "latex"
+    out = LATEX_DIR
     figs = out / "figures"
     figs.mkdir(parents=True, exist_ok=True)
     tpl = ROOT / "report" / "template_src" / "tvcg-journal-latex-main"
@@ -114,7 +125,7 @@ def build_latex():
     tex = rf"""\documentclass[journal]{{vgtc}}
 \let\ifpdf\relax
 \onlineid{{0}}
-\vgtccategory{{Application}}
+\vgtccategory{{{CATEGORY}}}
 \title{{{tex_escape(TITLE)}}}
 \author{{{tex_escape(authors)}}}
 \authorfooter{{
@@ -124,8 +135,8 @@ def build_latex():
 \keywords{{{tex_escape(KEYWORDS)}}}
 \teaser{{
   \centering
-  \includegraphics[width=\linewidth, alt={{The Start Here page of the Beyond the Scoreline Tableau workbook.}}]{{Start_Here}}
-  \caption{{The workbook opens on a guide page that states the question, the stakeholders, how to use the shared controls and the data sources.}}
+  \includegraphics[width=\linewidth, alt={{{tex_escape(TEASER[2])}}}]{{{TEASER[0].stem}}}
+  \caption{{{tex_inline(TEASER[1])}}}
   \label{{fig:teaser}}
 }}
 \graphicspath{{{{figures/}}}}
@@ -140,14 +151,14 @@ def build_latex():
 \bibliography{references}
 \end{document}
 """
-    shutil.copy(DSH / "Start_Here.png", figs / "Start_Here.png")
-    (out / "beyond_the_scoreline_report.tex").write_text(tex, encoding="utf-8")
+    shutil.copy(TEASER[0], figs / TEASER[0].name)
+    (out / f"{TEX_STEM}.tex").write_text(tex, encoding="utf-8")
     bib = []
     for k, r in REFS.items():
         fields = ",\n".join(f"  {f} = {{{v}}}" for f, v in r.items() if f != "type")
         bib.append(f"@{r['type']}{{{k},\n{fields}\n}}")
     (out / "references.bib").write_text("\n\n".join(bib), encoding="utf-8")
-    zp = ROOT / "deliverables" / "Project_Report_BeyondTheScoreline_LaTeX_Overleaf"
+    zp = ROOT / "deliverables" / f"{OUT_STEM}_LaTeX_Overleaf"
     shutil.make_archive(str(zp), "zip", out)
     print("latex ->", out, "| zip ->", zp.with_suffix(".zip"))
 
@@ -210,9 +221,9 @@ def build_docx():
     docx_runs(pa, "**Abstract**—" + ABSTRACT, 9)
     pk = para("", after=10)
     docx_runs(pk, "**Index Terms**—" + KEYWORDS + ".", 9, italic=False)
-    doc.add_picture(str(DSH / "Start_Here.png"), width=Inches(7.0))
-    para("Fig. 1. The workbook opens on a guide page that states the question, the stakeholders, how to use the shared controls and the data sources.",
-         size=8, after=8)
+    doc.add_picture(str(TEASER[0]), width=Inches(7.0))
+    doc.inline_shapes[-1]._inline.docPr.set("descr", TEASER[2])
+    para("Fig. 1. " + TEASER[1], size=8, after=8)
     para("All authors are with the School of Electrical Engineering and Computer Science (SEECS), National University of Sciences and Technology (NUST), "
          f"Islamabad, Pakistan. Group: {TEAM['group']}. Course: CS 366 Data Visualization, Fall 2026.", size=7.5, after=4, italic=True)
     body = doc.add_section(WD_SECTION.CONTINUOUS)
@@ -280,7 +291,7 @@ def build_docx():
         pp.paragraph_format.left_indent = Inches(0.25)
         pp.paragraph_format.first_line_indent = Inches(-0.25)
         docx_runs(pp, f"[{REF_NUM[k]}] " + " ".join(parts), 8)
-    out = ROOT / "deliverables" / "Project_Report_BeyondTheScoreline.docx"
+    out = ROOT / "deliverables" / f"{OUT_STEM}.docx"
     doc.save(out)
     print("docx ->", out)
 

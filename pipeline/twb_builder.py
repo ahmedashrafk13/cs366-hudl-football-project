@@ -477,15 +477,17 @@ def sheet_xml(sh: Sheet, all_params: dict) -> str:
         st += "<style-rule element=\"axis\">"
         rng = {fld: (mn, mx) for fld, _sc, mn, mx in sh.axis_ranges}
         folded = {fld for fld, _sc in sh.fold}
+        revset = {fld for fld, _sc in sh.reversed_axes}
         for fld, scope, mn, mx in sh.axis_ranges:
             if fld not in folded:
+                rv = ' reverse="true"' if fld in revset else ""
                 st += (f"<encoding attr=\"space\" class=\"0\" field={q(fld)} field-type=\"quantitative\" max={q(mx)} min={q(mn)} "
-                       f"range-type=\"fixed\" scope={q(scope)} type=\"space\" />")
+                       f"range-type=\"fixed\"{rv} scope={q(scope)} type=\"space\" />")
         for fld, scope in sh.fold:
             r = (f" max={q(rng[fld][1])} min={q(rng[fld][0])} range-type=\"fixed\"" if fld in rng else "")
             st += (f"<encoding attr=\"space\" class=\"0\" field={q(fld)} field-type=\"quantitative\" fold=\"true\"{r} "
                    f"scope={q(scope)} synchronized=\"true\" type=\"space\" />")
-        for fld, scope in sh.reversed_axes:
+        for fld, scope in [r for r in sh.reversed_axes if r[0] not in rng]:
             st += (f"<encoding attr=\"space\" class=\"0\" field={q(fld)} field-type=\"quantitative\" "
                    f"reverse=\"true\" scope={q(scope)} type=\"space\" />")
         for fld, scope in sh.log_axes:
