@@ -24,7 +24,8 @@ exp_side = round(X["V7_n_players"] * 0.025, 1)
 champ = {c["league"]: c for c in S["champions"]}
 gpm = S["goals_per_match_by_league"]
 xpm = S["xg_per_match_by_league"]
-NS = json.loads((Path(__file__).resolve().parents[1] / "data" / "clean" / "network_stats.json").read_text(encoding="utf-8"))
+ROOT_DIR = Path(__file__).resolve().parents[1]
+NS = json.loads((ROOT_DIR / "data" / "clean" / "network_stats.json").read_text(encoding="utf-8"))
 SETS, STY, NET, TRM, MAT = NS["sets"], NS["style"], NS["network"], NS["treemap"], NS["matrix"]
 
 
@@ -168,77 +169,102 @@ d._text(s, Inches(6.7), Inches(4.35), Inches(6.0), Inches(2.6), [
      ("Single-match PPDA reaches 100+ when a team makes almost no high tackles; we never average per-match ratios and instead divide season "
       "sums. Shots from 30 m+ are rare but real, so they stay in the data with a 'long range' zone label.", {"size": 12})]])
 
-s = d.new("EDA 1: where shots are taken and where they go in", "Patterns")
-d.image(s, EDA / "F1_shot_density_conversion.png", Inches(0.6), Inches(1.55), w=Inches(12.1), h=Inches(4.3))
-z = X["V1_zone"]
-d._text(s, Inches(0.6), Inches(6.0), Inches(12.1), Inches(1.0), [
-    [("Pattern.  ", {"bold": True, "size": 13}),
-     (f"Shots cluster on the edge of the box, but goals come from close in: six-yard-box shots convert {pct(z['Six-yard box']['conv'])}, "
-      f"central-box shots {pct(z['Central box']['conv'])}, edge/outside-box shots {pct(z['Edge / outside box']['conv'], 1)}. "
-      f"{pct(X['V1_share_shots_outside_box'])} of non-penalty shots come from outside the box but only {pct(X['V1_share_goals_outside_box'])} of goals.",
-      {"size": 13})]])
+# ---- EDA slides: Assignment 2 (Tableau) is the EDA this deck summarises
+import eda_report_content as ERC  # noqa: E402
 
-s = d.new("EDA 2: the xG model is trustworthy on this data", "Distribution")
-d.image(s, EDA / "F2_xg_distribution_calibration.png", Inches(0.6), Inches(1.55), w=Inches(12.1), h=Inches(4.4))
-d._text(s, Inches(0.6), Inches(6.05), Inches(12.1), Inches(0.9), [
-    [("Distribution.  ", {"bold": True, "size": 13}),
-     (f"xG is heavily right-skewed: median {S['median_xg']:.3f}, {pct(S['share_shots_xg_below_005'])} of shots are below 0.05. Grouped into bands, "
-      f"the actual goal rate tracks predicted xG closely (Brier score {S['brier_xg']:.3f} vs {S['brier_constant']:.3f} for a constant guess), so we "
-      f"can use xG as the yardstick for luck.", {"size": 13})]])
+TV = ROOT_DIR / "figures" / "eda_tableau"
+E2S, RC = ERC.E, ERC.C
+FINDINGS = next(b for b in ERC.B if b[0] == "table" and b[4] == "tab:findings")[1]
+DRIVEN = {r[0][:2]: r[1] for r in next(b for b in ERC.B if b[0] == "table" and b[4] == "tab:objectives")[1][1:]}
 
-s = d.new("EDA 3: how the four leagues differ", "Comparison")
-d.image(s, EDA / "F3_goals_xg_by_league.png", Inches(0.6), Inches(1.6), w=Inches(6.3), h=Inches(3.6))
+
+def two_rows(s, top, bottom_img, text_paras):
+    """Row 1: two 800x353 view crops; row 2: one crop on the left and the observations on the right."""
+    for i, v in enumerate(top):
+        d.image(s, TV / v, Inches(0.6 + i * 6.15), Inches(1.5), w=Inches(5.95), h=Inches(2.65))
+    if bottom_img:
+        d.image(s, TV / bottom_img, Inches(0.6), Inches(4.3), w=Inches(5.95), h=Inches(2.65))
+    d._text(s, Inches(6.75), Inches(4.3), Inches(5.95), Inches(2.7), text_paras, size=12)
+
+
+def obs(head, body):
+    return [(head + "  ", {"bold": True, "size": 12}), (body, {"size": 12})]
+
+
+s = d.new("Assignment 2: the EDA was done in Tableau on the integrated tables", "EDA")
+d.image(s, TV / "1_Distributions.png", Inches(0.6), Inches(1.5), w=Inches(8.3), h=Inches(5.4))
 d.bullets(s, [
-    ("Goals vs xG.", f"Every league scored more than its xG ({', '.join(f'{k} {gpm[k]:.2f} vs {xpm[k]:.2f}' for k in gpm)}), "
-                     "partly because xG excludes own goals and rebounds."),
-    ("Shot profile.", f"Serie A takes the fewest shots inside the box ({pct(P4['Serie A']['inside'])} vs {pct(P4['La Liga']['inside'])} in La Liga) "
-                      f"and the most under pressure ({pct(P4['Serie A']['pressure'])})."),
-    ("Home advantage.", f"Home teams win {pct(S['home_win_share'])} of matches, draw {pct(S['draw_share'])}, lose {pct(S['away_win_share'])}; "
-                        f"strongest in La Liga (+{HA['La Liga']:.2f} points per match), weakest in the Premier League (+{HA['Premier League']:.2f})."),
-], x=Inches(7.1), y=Inches(1.6), w=Inches(5.6), h=Inches(5.2), size=13)
+    ("Same data as the dashboards.", "Tableau reads the cleaned shot, team-match and match tables of the project; nothing is re-processed."),
+    ("Five EDA dashboards, 18 views.", "1 Distributions (E1-E4), 2 Relationships (R1-R4), 3 Categories (C1-C4), 4 Time (T1-T3), "
+                                       "5 Geography (G1-G3)."),
+    ("Shared controls.", "League, venue and penalties apply to every view, so each finding can be checked per league."),
+    ("Statistics in Tableau.", "N, mean, SD, quartiles, median (E1) and Pearson r (R1, CORR) are computed by Tableau itself."),
+], x=Inches(9.1), y=Inches(1.5), w=Inches(3.6), h=Inches(5.4), size=12)
 
-s = d.new("EDA 4: trends in time and score", "Trends")
-d.image(s, EDA / "F4_timing.png", Inches(0.6), Inches(1.5), w=Inches(12.1), h=Inches(3.0))
-d.image(s, EDA / "F9_game_state.png", Inches(0.6), Inches(4.55), w=Inches(6.6), h=Inches(2.35))
-d._text(s, Inches(7.4), Inches(4.6), Inches(5.3), Inches(2.4), [
-    [("Trend.  ", {"bold": True, "size": 12}),
-     (f"{pct(S['share_goals_after_75'])} of goals come after minute 75. The 80-84 window is the most productive of the match.", {"size": 12})],
-    [("Game state.  ", {"bold": True, "size": 12}),
-     (f"Trailing teams shoot more ({V10['Trailing']['shots90']:.1f} vs {V10['Leading']['shots90']:.1f} shots per 90) but from worse spots "
-      f"({V10['Trailing']['xg_per_shot']:.3f} vs {V10['Leading']['xg_per_shot']:.3f} xG per shot): leaders counter into open space.", {"size": 12})]])
+s = d.new("EDA 1: distributions of the quantitative attributes", "Distribution")
+XGs = E2S["summary"]["xG per shot"]
+two_rows(s, ["E1_1_Distributions.png", "E2_1_Distributions.png"], "E4_1_Distributions.png", [
+    obs("Skewed chances.", f"xG per shot: mean {XGs['mean']:.2f}, median {XGs['median']:.2f}, skew {XGs['skew']:.1f}; "
+                           f"{pct(E2S['xg_share_below_005'])} of shots are below 0.05 xG, only {pct(E2S['xg_share_above_03'], 1)} reach 0.3."),
+    obs("Goals per match.", f"Mode {E2S['total_goals_mode']}, mean {E2S['total_goals_mean']:.2f}, variance {E2S['total_goals_var']:.2f}: "
+                            f"a Poisson-like count. {pct(E2S['share_matches_0_goals'])} of matches are goalless."),
+    obs("Outlier.", f"PPDA reaches {E2S['summary']['PPDA']['max']:.0f} in one match ({ERC.OUT.team}); we use season sums instead."),
+])
 
-s = d.new("EDA 5: the anomaly: points vs expected points", "Anomalies")
-d.image(s, EDA / "F5_points_vs_xpts.png", Inches(0.6), Inches(1.5), w=Inches(6.6), h=Inches(5.3))
-d.bullets(s, [
-    ("Strong relationship.", f"Team points and expected points correlate at r = {S['corr_points_xpts_team']:.2f}; the average club finished "
-                             f"{S['mae_pts_vs_xpts']:.1f} points from its expected total."),
-    ("Leicester City.", f"Champions with {LEI['points']:.0f} points but only {LEI['xpts']:.1f} expected ({LEI['gap']:+.1f}), the 4th-best total in England."),
-    ("Toulouse.", f"{TOU['points']:.0f} points from {TOU['xpts']:.1f} expected ({TOU['gap']:+.1f}): 3rd by chance quality, {TOU['rank']:.0f}th in the table."),
-    ("Champions.", "PSG, Barcelona and Juventus topped both tables; Leicester is the only champion that was not the best side by xG."),
-], x=Inches(7.4), y=Inches(1.6), w=Inches(5.3), h=Inches(5.3), size=13)
+s = d.new("EDA 2: relationships between team attributes", "Relationships")
+d.image(s, TV / "R1_2_Relationships.png", Inches(0.6), Inches(1.5), w=Inches(6.0), h=Inches(5.4))
+d.image(s, TV / "R2_2_Relationships.png", Inches(6.8), Inches(1.5), w=Inches(5.9), h=Inches(2.6))
+R = ERC.RES
+d._text(s, Inches(6.8), Inches(4.25), Inches(5.9), Inches(2.7), [
+    obs("Chance quality decides.", f"Points vs xG difference r = {RC['Points']['xG difference per match']:.2f}; pre-season Elo "
+                                   f"{RC['Points']['Pre-season Elo']:.2f}; possession only {RC['Points']['Possession']:.2f}."),
+    obs("Style.", f"Possession vs pass length r = {RC['Possession']['Pass length (m)']:.2f}, vs PPDA {RC['Possession']['PPDA']:.2f}: "
+                  "possession sides pass short and press high."),
+    obs("Anomalies.", f"Atletico Madrid +{R['Atlético Madrid']:.0f}, Villarreal +{R['Villarreal']:.0f}, Leicester +{R['Leicester City']:.0f} "
+                      f"points above the trend; Toulouse {R['Toulouse']:.0f}."),
+], size=12)
 
-s = d.new("EDA 6: relationships between team attributes", "Relationships")
-d.image(s, EDA / "F6_correlation_matrix.png", Inches(0.6), Inches(1.5), w=Inches(6.2), h=Inches(5.0))
-d.image(s, EDA / "F10_market_vs_xg.png", Inches(7.0), Inches(1.5), w=Inches(5.7), h=Inches(4.4))
-d._text(s, Inches(7.0), Inches(6.0), Inches(5.7), Inches(1.0), [
-    [("Relationships.  ", {"bold": True, "size": 12}),
-     (f"Pre-season Elo already predicts final points (r = {S['corr_points_elo_preseason']:.2f}). Pre-match market odds and post-match xG agree "
-      f"only moderately (r = {S['corr_market_vs_xg_home']:.2f}): matches are noisy.", {"size": 12})]])
+s = d.new("EDA 3: comparing leagues, chance types and venues", "Comparison")
+CAB = ERC.CAB
+two_rows(s, ["C1_3_Categories.png", "C2_3_Categories.png"], "C4_3_Categories.png", [
+    obs("Leagues.", f"Goals exceed xG in every league by {min(ERC.GAP.values()):.2f}-{max(ERC.GAP.values()):.2f} per match (own goals "
+                    f"{ERC.OWN_PM:.2f}). Premier League shots are blocked most ({pct(ERC.OM['Premier League']['Blocked'])}, view C3)."),
+    obs("Chance types.", f"Through balls convert {pct(CAB['Through ball | Foot / other']['conv'])}, ground passes "
+                         f"{pct(CAB['Ground pass | Foot / other']['conv'])}, crossed headers {pct(CAB['Cross | Header']['conv'])}."),
+    obs("Home advantage.", f"{ERC.HA_MAX} +{ERC.HA[ERC.HA_MAX]:.2f} points per match, the {ERC.HA_MIN} only +{ERC.HA[ERC.HA_MIN]:.2f}."),
+])
 
-s = d.new("Summary of the EDA", "Findings")
-d.bullets(s, [
-    ("Patterns.", f"Goals come from central, close-range chances; through balls convert {pct(X['V3_throughball_ground_conv'])} on the ground, headers "
-                  f"{pct(X['V3_header_conv'])}. Direct set pieces produce {pct(S['setpiece_xg_share'])} of xG, counters {pct(S['counter_xg_share'])}."),
-    ("Anomalies.", f"Leicester ({LEI['gap']:+.1f} points vs expected), Atletico Madrid and Real Madrid (+15 to +16); Toulouse ({TOU['gap']:+.1f}). "
-                   f"{X['V7_over']} of {X['V7_n_players']} regular shooters finish significantly above xG, where chance alone would give about {exp_side}."),
-    ("Trends.", f"Shot volume and goals rise after half-time; {pct(S['share_goals_after_75'])} of goals after minute 75; scoring drifts up through the season."),
-    ("Relationships.", f"The side with more xG wins {pct(S['xg_better_side_wins'])} of matches; points vs xPts r = {S['corr_points_xpts_team']:.2f}; "
-                       f"possession vs points r = {X['V16_poss_pts_corr']:.2f}; pressing (low PPDA) goes with possession (r = {X['V16_press_poss_corr']:.2f})."),
-], size=15)
+s = d.new("EDA 4: trends within a match and across the season", "Trends")
+d.image(s, TV / "T1_4_Time.png", Inches(0.6), Inches(1.5), w=Inches(12.1), h=Inches(2.7))
+d.image(s, TV / "T3_4_Time.png", Inches(0.6), Inches(4.3), w=Inches(5.95), h=Inches(2.65))
+d._text(s, Inches(6.75), Inches(4.3), Inches(5.95), Inches(2.7), [
+    obs("Within a match.", f"{pct(ERC.SECOND_HALF)} of goals come in the second half and {pct(ERC.LATE)} after minute 75, peaking at 80-84."),
+    obs("Across the season.", f"August is the lowest-scoring month ({ERC.MON['2015-08']:.2f} goals per match), May the highest "
+                              f"({ERC.MON['2016-05']:.2f}, view T2)."),
+    obs("Title races.", f"PSG had {E2S['champ_mw19']['Paris Saint-Germain']} points at halfway; Juventus was {ERC.JUV10_RANK}th after 10 matches "
+                        f"and still reached {E2S['champ_final']['Juventus']}; Leicester led from match {ERC.LEI_TOP_FROM}."),
+], size=12)
+
+s = d.new("EDA 5: geography of clubs, shots and goals", "Geography")
+x = Inches(0.6)
+for v in ["G1_5_Geography.png", "G2_5_Geography.png", "G3_5_Geography.png"]:
+    w_, _ = d.image(s, TV / v, x, Inches(1.5), h=Inches(4.55))
+    x += w_ + Inches(0.15)
+d._text(s, Inches(0.6), Inches(6.15), Inches(12.1), Inches(0.9), [
+    obs("Spatial pattern.", f"The box gives {pct(E2S['share_shots_in_box'])} of shots but {pct(E2S['share_goals_in_box'])} of goals; the "
+                            f"six-yard box {pct(E2S['share_shots_six'], 1)} of shots but {pct(E2S['share_goals_six'], 1)} of goals. Real Madrid "
+                            f"({E2S['home_gpm_top'][0][1]:.2f}) and Barcelona ({E2S['home_gpm_top'][1][1]:.2f}) score most per home match."),
+], size=12)
+
+s = d.new("Summary: seven findings from the EDA", "Findings")
+d.table(s, FINDINGS, Inches(0.6), Inches(1.5), Inches(12.1), [Inches(0.5), Inches(1.4), Inches(8.2), Inches(2.0)], size=11.5,
+        row_h=Inches(0.62))
 
 s = d.new("Task abstraction: five objectives for the dashboards", "Why")
-rows = [["Objective {action, target}", "Description", "Stakeholders", "Planned views"]] + [[a, b, c, e] for a, b, c, e in OBJECTIVES_FINAL]
-d.table(s, rows, Inches(0.6), Inches(1.6), Inches(12.1), [Inches(2.4), Inches(5.6), Inches(2.6), Inches(1.5)], size=12, row_h=Inches(0.74))
+rows = [["Objective {action, target}", "Description", "Stakeholders", "From findings", "Views"]] + \
+       [[a, b, c, DRIVEN.get(a[:2], ""), e] for a, b, c, e in OBJECTIVES_FINAL]
+d.table(s, rows, Inches(0.6), Inches(1.6), Inches(12.1), [Inches(2.3), Inches(5.0), Inches(2.5), Inches(1.2), Inches(1.1)], size=12,
+        row_h=Inches(0.74))
 d._text(s, Inches(0.6), Inches(6.05), Inches(12.1), Inches(0.9),
         "Each objective becomes one dashboard of three or four linked views. Shared controls: league, matchweek range, venue, penalties.",
         size=13, color=MUTED)
