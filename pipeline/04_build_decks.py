@@ -2,8 +2,9 @@
 Builds the two PowerPoint deliverables:
   deliverables/Task2_Dataset_EDA_BeyondTheScoreline.pptx   (Task 2: submitted, no live talk, so every slide is self-explanatory)
   deliverables/Final_Presentation_BeyondTheScoreline.pptx  (Task 3: 10-minute talk + demo, speaker notes on every slide)
-Every number comes from data/clean/eda_stats.json, insight_stats.json or cleaning_log.json.
+Every number comes from data/clean/eda_stats.json, insight_stats.json, network_stats.json or cleaning_log.json.
 """
+import json
 import sys
 from pathlib import Path
 
@@ -23,6 +24,12 @@ exp_side = round(X["V7_n_players"] * 0.025, 1)
 champ = {c["league"]: c for c in S["champions"]}
 gpm = S["goals_per_match_by_league"]
 xpm = S["xg_per_match_by_league"]
+NS = json.loads((Path(__file__).resolve().parents[1] / "data" / "clean" / "network_stats.json").read_text(encoding="utf-8"))
+SETS, STY, NET, TRM, MAT = NS["sets"], NS["style"], NS["network"], NS["treemap"], NS["matrix"]
+
+
+def ordn(k):
+    return f"{k}{'th' if 10 <= k % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(k % 10, 'th')}"
 
 
 def f1(x):
@@ -39,6 +46,12 @@ OBJECTIVES = [
     ("O4  Identify correlations", "between chance quality and results, pre-match strength (Elo), betting-market odds and playing style.",
      "Analysts, data journalists, club strategy staff", "V13-V16"),
 ]
+# the final presentation adds the team-anatomy page built after Task 2
+OBJECTIVES_FINAL = [o if not o[0].startswith("O1") else
+                    ("O1  Locate + Discover", "where high-quality chances occur on the pitch, how chances flow from delivery to outcome, and which clubs create them.",
+                     o[2], o[3]) for o in OBJECTIVES] + [
+    ("O5  Explore + Summarize", "one club's passing network (who passes to whom) and its style profile against its league.",
+     "Coaches, opposition scouts, analysts", "V17-V19")]
 DATASETS = [
     ["Dataset", "Provider", "Grain", "Size used", "Role in the project"],
     ["Events (MAIN, shots extracted)", "StatsBomb Open Data via hudl/open-data", "1 row / on-ball event",
@@ -223,19 +236,20 @@ d.bullets(s, [
                        f"possession vs points r = {X['V16_poss_pts_corr']:.2f}; pressing (low PPDA) goes with possession (r = {X['V16_press_poss_corr']:.2f})."),
 ], size=15)
 
-s = d.new("Task abstraction: four objectives for the dashboards", "Why")
-rows = [["Objective {action, target}", "Description", "Stakeholders", "Planned views"]] + [[a, b, c, e] for a, b, c, e in OBJECTIVES]
-d.table(s, rows, Inches(0.6), Inches(1.6), Inches(12.1), [Inches(2.4), Inches(5.6), Inches(2.6), Inches(1.5)], size=12, row_h=Inches(0.85))
+s = d.new("Task abstraction: five objectives for the dashboards", "Why")
+rows = [["Objective {action, target}", "Description", "Stakeholders", "Planned views"]] + [[a, b, c, e] for a, b, c, e in OBJECTIVES_FINAL]
+d.table(s, rows, Inches(0.6), Inches(1.6), Inches(12.1), [Inches(2.4), Inches(5.6), Inches(2.6), Inches(1.5)], size=12, row_h=Inches(0.74))
 d._text(s, Inches(0.6), Inches(6.05), Inches(12.1), Inches(0.9),
-        "Each objective becomes one dashboard of four linked views (one owner each). Shared controls: league, matchweek range, venue, penalties.",
+        "Each objective becomes one dashboard of three or four linked views. Shared controls: league, matchweek range, venue, penalties.",
         size=13, color=MUTED)
 
 s = d.new("Next steps", "Plan")
 d.bullets(s, [
-    ("Dashboards.", "Four Tableau dashboards, 16 visualizations, built directly from the cleaned tables; parameters, filter and highlight "
-                    "actions, a parameter action (click a team -> season race), drill-down League > Team > Player."),
-    ("Idioms planned.", "Pitch heat map on a drawn pitch, calibration plot, highlight table, Cleveland dot plot, dumbbell, quadrant scatter, "
-                        "standardised funnel (z-score) plot, cumulative race, small-multiple lines, symbol map, 100% bars, box plots, style map."),
+    ("Dashboards.", "Five Tableau dashboards, 19 visualizations, built directly from the cleaned tables; parameters, filter and highlight "
+                    "actions, parameter actions (click a team -> season race and team anatomy), drill-down League > Team > Player."),
+    ("Idioms planned.", "Pitch heat map, calibration plot, parallel sets, treemap, dumbbell, quadrant scatter, standardised funnel plot, "
+                        "cumulative race, small-multiple lines, symbol map, 100% bars, box plots, parallel coordinates, passing network on the "
+                        "pitch, adjacency matrix, radar."),
     ("Team split.", " | ".join(f"{a}: {b}" for a, b, _ in TEAM["contribution"])),
 ], size=15)
 d.save(OUT / "Task2_Dataset_EDA_BeyondTheScoreline.pptx")
@@ -260,17 +274,18 @@ f.bullets(s, [
 f.note(s, "0:20-1:20. Emphasise what was hard: nested events, name matching across sources, stoppage time, computing the score at every shot.")
 
 s = f.new("Objectives (task abstraction)", "2  Why")
-rows = [["Objective {action, target}", "Description", "Stakeholders", "Views"]] + [[a, b, c, e] for a, b, c, e in OBJECTIVES]
-f.table(s, rows, Inches(0.6), Inches(1.6), Inches(12.1), [Inches(2.4), Inches(5.6), Inches(2.6), Inches(1.5)], size=12, row_h=Inches(0.9))
+rows = [["Objective {action, target}", "Description", "Stakeholders", "Views"]] + [[a, b, c, e] for a, b, c, e in OBJECTIVES_FINAL]
+f.table(s, rows, Inches(0.6), Inches(1.6), Inches(12.1), [Inches(2.4), Inches(5.6), Inches(2.6), Inches(1.5)], size=12, row_h=Inches(0.78))
 f.note(s, "1:20-2:00. One dashboard per objective. Stakeholders are domain experts: analysts, scouts, coaches, journalists.")
 
 PAGES = [
     ("1_Where_Goals_Come_From", "Dashboard 1: where do goals come from?", OWN["1"], [
         f"Close and central wins: six-yard-box shots convert {pct(X['V1_zone']['Six-yard box']['conv'])}, edge-of-box shots {pct(X['V1_zone']['Edge / outside box']['conv'], 1)} (V1).",
         f"xG is well calibrated, so it is a fair yardstick (V2).",
-        f"Through balls on the ground convert {pct(X['V3_throughball_ground_conv'])}; crossed headers only {pct(X['V3_cross_header_conv'])} from {n(X['V3_cross_header_shots'])} attempts (V3).",
-        f"Serie A shoots from further out and under more pressure ({pct(P4['Serie A']['pressure'])}) than the other leagues (V4)."],
-     "Demo: switch Pitch metric to 'Goals minus xG per 100 shots'; click Through ball / Foot in V3 and watch V1 and V2 filter; hover a league in V4."),
+        f"Parallel sets: through balls convert {pct(SETS['conversion_by_delivery']['Through ball'], 1)}, ground passes {pct(SETS['conversion_by_delivery']['Ground pass'], 1)}; "
+        f"a quarter of shots are blocked (V3).",
+        f"Treemap: {TRM['top'][0][0]}, {TRM['top'][1][0]} and {TRM['top'][2][0]} create the most xG; the top ten clubs {pct(TRM['top10_share'])} of it (V4)."],
+     "Demo: switch Pitch metric to 'Goals minus xG per 100 shots'; hover the red Goal ribbon in V3; click BAR in V4 and watch V1, V2 and the tiles filter."),
     ("2_Skill_or_Luck", "Dashboard 2: skill or luck?", OWN["2"], [
         f"Leicester: {LEI['points']:.0f} points from {LEI['xpts']:.1f} expected ({LEI['gap']:+.1f}); Toulouse {TOU['gap']:+.1f} (V5).",
         f"Barcelona create the most ({X['V6_best_attack'][0]['xgf_pm']:.2f} xG per match), Juventus concede the least ({X['V6_best_defence'][0]['xga_pm']:.2f}) (V6).",
@@ -287,8 +302,17 @@ PAGES = [
         f"The side with more xG wins only {pct(S['xg_better_side_wins'])}; with a 2+ xG margin it wins {pct(V13['2-99']['won'])} and loses {pct(V13['2-99']['lost'])} (V13).",
         f"Pre-match Elo predicts chance share: median home xG share {pct(X['V14_bands']['-400']['median'])} at -400 to {pct(X['V14_bands']['400']['median'])} at +400 (V14).",
         f"Market and xG agree only moderately (r = {X['V15_corr']:.2f}); heavy home favourites won {pct(X['V15_heavy_home_fav']['home_win'])} (V15).",
-        f"Possession tracks points (r = {X['V16_poss_pts_corr']:.2f}), yet Leicester won with {pct(X['V16_leicester']['poss'])} possession, 18th of 20 (V16)."],
-     "Demo: click the 'under 0.5 xG' band in V13 to filter V14/V15 to close games; hover La Liga in V16."),
+        f"Parallel coordinates: possession and pass length cross (rho = {STY['passlen_vs_possession_rho']:.2f}); Leicester is "
+        f"{ordn(STY['leicester_rank']['Possession'])} of 80 in possession but {ordn(STY['leicester_rank']['Chances made'])} in chances made (V16)."],
+     "Demo: click the 'under 0.5 xG' band in V13 to filter V14/V15; hover La Liga in V16, then click Barcelona's line to load it into page 5."),
+    ("5_Team_Anatomy", "Dashboard 5: team anatomy", OWN["5"], [
+        f"Leicester's passing runs through Drinkwater ({pct(NET['examples']['Leicester City']['hub_share'])} of passes among the 14; median hub "
+        f"{pct(NET['hub_share_median'])}) and down the right to Mahrez (V17).",
+        f"Matrix: {MAT['leicester_top_pairs'][0][0].split()[-1]} to {MAT['leicester_top_pairs'][0][1].split()[-1]} {MAT['leicester_top_pairs'][0][2]} passes, "
+        f"the return only {MAT['leicester_top_pairs'][2][2]}: direction V17 cannot show (V18).",
+        f"Denser networks go with possession (rho = {NET['density_vs_possession_rho']:.2f}) and points (rho = {NET['density_vs_points_rho']:.2f}).",
+        "Radar: Leicester's shape is long on pass length and chances made, short on possession; Barcelona's is the opposite (V19)."],
+     "Demo: with Leicester selected, hover Drinkwater in V17 to light up his row in V18; switch Team to Barcelona and compare the network and radar."),
 ]
 for slug, title, owner, ins, demo in PAGES:
     s = f.new(title, "3  Dashboards")
@@ -296,7 +320,7 @@ for slug, title, owner, ins, demo in PAGES:
     f.bullets(s, ins, x=Inches(8.7), y=Inches(1.55), w=Inches(4.05), h=Inches(5.0), size=12)
     f._text(s, Inches(0.6), Inches(5.95), Inches(7.9), Inches(0.9), [[("Owner: ", {"bold": True, "size": 11}), (owner, {"size": 11})],
                                                                     [("Live demo: ", {"bold": True, "size": 11}), (demo, {"size": 11, "color": MUTED})]])
-    f.note(s, "About 1:30 on this page. " + demo)
+    f.note(s, "About 1:15 on this page. " + demo)
 
 s = f.new("Key insights: what the stakeholders should take away", "4  Insights")
 f.bullets(s, [
@@ -305,6 +329,8 @@ f.bullets(s, [
                  "Cause: finishing and goalkeeping variance on a few hundred shots. Implication: do not buy or sack on one season's table."),
     ("Relationship.", f"Strength (Elo) and possession explain chance share; the market agrees with xG only partly (r = {X['V15_corr']:.2f})."),
     ("Trend.", "Matches open up late: more shots and goals after minute 75; trailing teams shoot more, leading teams counter better."),
+    ("Style.", f"Possession, field tilt and dense passing networks go with points, but Leicester won as a direct side ({ordn(STY['leicester_rank']['Possession'])} "
+               "of 80 in possession) whose passing funnelled through one midfielder."),
     ("Implication for recruitment.", f"Only {X['V7_over']} regular shooters were significantly above xG; most 'hot' finishers sit inside the luck band."),
 ], size=15)
 f.note(s, "8:00-8:40. Tie each insight to the dashboard view that proves it.")
@@ -312,10 +338,12 @@ f.note(s, "8:00-8:40. Tie each insight to the dashboard view that proves it.")
 s = f.new("Design decisions (What-Why-How)", "Design")
 f.bullets(s, [
     ("Position first.", "The most important attribute is always on a common position scale (xG margin, points, conversion); colour is secondary."),
-    ("Right idiom for the key type.", "Lines only for ordered keys (minute, matchweek, game state); bars, dots and dumbbells for categories."),
+    ("Idiom follows the data type.", "Lines only for ordered keys; parallel sets for categorical flows (V3); a treemap for part-to-whole (V4); "
+                                      "parallel coordinates and a radar for 8 style attributes (V16, V19); node-link on the pitch plus an "
+                                      "adjacency matrix for the passing network (V17, V18)."),
     ("Colour.", "League = Okabe-Ito categorical palette checked for colour-blindness (min CIELAB distance 17 under three simulations); "
                 "sequential orange/blue for magnitudes; diverging orange-blue centred at 0 for home advantage."),
-    ("Interaction.", "4 shared parameters on every page, 9 dashboard actions (filter, highlight, parameter, URL), tooltips on every mark, drill-down hierarchy."),
+    ("Interaction.", "4 shared parameters on every page, 12 dashboard actions (filter, highlight, parameter, URL), tooltips on every mark, drill-down hierarchy."),
 ], size=15)
 f.note(s, "8:40-9:10. Mention expressiveness and effectiveness principles from the course.")
 

@@ -7,6 +7,8 @@ ROOT = Path(__file__).resolve().parents[1]
 S = json.loads((ROOT / "data" / "clean" / "eda_stats.json").read_text(encoding="utf-8"))
 X = json.loads((ROOT / "data" / "clean" / "insight_stats.json").read_text(encoding="utf-8"))
 L = json.loads((ROOT / "data" / "clean" / "cleaning_log.json").read_text(encoding="utf-8"))
+NS = json.loads((ROOT / "data" / "clean" / "network_stats.json").read_text(encoding="utf-8"))
+SETS, STY, NET, TRM, MAT = NS["sets"], NS["style"], NS["network"], NS["treemap"], NS["matrix"]
 TEAM = json.loads((ROOT / "team.json").read_text())
 M = TEAM["members"]
 MN = [m.split(" (")[0] for m in M]
@@ -103,7 +105,12 @@ def fig(path, caption, alt, wide=False, label=None): B.append(("fig", path, capt
 def table(rows, caption, widths, label=None, wide=False): B.append(("table", rows, caption, widths, label, wide))
 
 
-SLUG = {1: "1_Where_Goals_Come_From", 2: "2_Skill_or_Luck", 3: "3_Time_Score_and_Venue", 4: "4_Strength_Markets_and_Style"}
+SLUG = {1: "1_Where_Goals_Come_From", 2: "2_Skill_or_Luck", 3: "3_Time_Score_and_Venue", 4: "4_Strength_Markets_and_Style",
+        5: "5_Team_Anatomy"}
+
+
+def ordn(k):
+    return f"{k}{'th' if 10 <= k % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(k % 10, 'th')}"
 
 
 def vis(code, title, page, what, why, how, insight, alt):
@@ -122,9 +129,11 @@ ABSTRACT = (
     f"data for all {n(S['n_matches'])} matches of the 2015/16 Premier League, La Liga, Serie A and Ligue 1 ({n(L['raw_events_total'])} on-ball events), "
     f"from which a documented Python pipeline extracts {n(S['n_shots'])} shots with {L['final_columns']['shots']} attributes each, including the "
     f"expected-goals (xG) value of every shot. We join it with match lineups, football-data.co.uk closing betting odds, Elo ratings that we compute "
-    f"from six seasons of results, and OpenStreetMap stadium coordinates. Four linked dashboards hold sixteen visualizations, among them a shot "
-    f"heat map drawn on the pitch, an xG calibration plot, a dumbbell chart of points against expected points, a standardised funnel plot of "
-    f"finishing skill, exposure-adjusted game-state lines and a home-advantage map, all designed with the What-Why-How framework. The tool shows "
+    f"from six seasons of results, and OpenStreetMap stadium coordinates. Five linked dashboards hold nineteen visualizations, among them a shot "
+    f"heat map drawn on the pitch, parallel sets that trace every shot from delivery to outcome, a dumbbell chart of points against expected "
+    f"points, a standardised funnel plot of finishing skill, a home-advantage map, parallel coordinates and a radar of team style, and each "
+    f"club's passing network shown both as a node-link diagram on the pitch and as an adjacency matrix, all designed with the What-Why-How "
+    f"framework. The tool shows "
     f"that chance quality explains league position well (r = {S['corr_points_xpts_team']:.2f} between points and expected points) but that "
     f"Leicester finished {LEI['gap']:.1f} points above expectation, that only {X['V7_over']} of {X['V7_n_players']} regular shooters beat xG "
     f"beyond chance, and that the side creating more xG wins only {pct(S['xg_better_side_wins'])} of matches.")
@@ -141,9 +150,9 @@ p("Professional football clubs, scouts and the media increasingly judge teams an
 p("We build one visual analytics tool that answers these questions from a single consistent data model. Following Munzner's nested model "
   "[munzner2014], we first characterise the domain and stakeholders, then abstract the data (What) and the tasks (Why), and only then choose "
   "encodings and interactions (How). The contributions are: (1) a reproducible pipeline that turns semi-structured event JSON and three external "
-  "sources into five analysis-ready tables; (2) four task abstractions expressed as {action, target} pairs; (3) four linked Tableau dashboards with "
-  "sixteen visualizations, nine shared parameters and filter, highlight, parameter, URL and drill-down interactions; and (4) evidence-based "
-  "insights for each stakeholder.")
+  "sources into five analysis-ready tables plus pre-computed parallel-set, network and radar geometry; (2) five task abstractions expressed as "
+  "{action, target} pairs; (3) five linked Tableau dashboards with nineteen visualizations, nine shared parameters and filter, highlight, "
+  "parameter, URL and drill-down interactions; and (4) evidence-based insights for each stakeholder.")
 
 h2("Data Sources and Size")
 table([["Dataset (provider)", "Grain", "Size used", "Role"],
@@ -212,22 +221,30 @@ h2("Exploratory Analysis and Task Abstraction")
 p(f"Exploratory analysis (Task 2) showed that goals concentrate close to goal, that every league scored more goals than its xG "
   f"({', '.join(f'{k} {gpm[k]:.2f} vs {xpm[k]:.2f} per match' for k in gpm)}; own goals and rebounds explain part of the gap), that home sides win "
   f"{pct(S['home_win_share'])} of matches, and that team points and expected points correlate at r = {S['corr_points_xpts_team']:.2f}, with "
-  "Leicester City and Toulouse as the clearest anomalies. These findings led to four objectives, each served by one dashboard:")
+  "Leicester City and Toulouse as the clearest anomalies. These findings led to five objectives, each served by one dashboard:")
 table([["Objective {action, target}", "Stakeholders", "Views"],
        ["O1 Locate and discover where high-quality chances occur and which chance types convert", "Coaches, analysts", "V1-V4"],
        ["O2 Identify and compare outliers: results vs expected goals and points (skill or luck?)", "Scouts, analysts, journalists", "V5-V8"],
        ["O3 Discover trends over the match minute, game state, venue and season", "Coaching staff", "V9-V12"],
-       ["O4 Identify correlations of chance quality with results, strength, market odds and style", "Analysts, journalists", "V13-V16"]],
-      "Task abstraction: four objectives expressed as {action, target}.", [0.56, 0.28, 0.16], label="tab:tasks")
+       ["O4 Identify correlations of chance quality with results, strength, market odds and style", "Analysts, journalists", "V13-V16"],
+       ["O5 Explore the topology of one club's passing network and summarize its style against its league", "Coaches, opposition scouts", "V17-V19"]],
+      "Task abstraction: five objectives expressed as {action, target}.", [0.56, 0.28, 0.16], label="tab:tasks")
 
 # ---------------------------------------------------------------- 2 Visualization Design and Insights
 h1("Visualization Design and Insights")
-p("The Tableau workbook (Fig. 1) opens on a guide page and contains four dashboards of four views each, laid out as a 2 x 2 grid (or a large view "
-  "plus three) to stay within four plus or minus one chunks per page, read top-to-bottom and left-to-right. Four parameters are shared by every page "
-  "(league, first and last matchweek, venue, include/exclude penalties), implemented as calculated boolean filters so that one control drives all "
-  "six data sources [stolte2002]. KPI tiles above each dashboard summarise the current selection. The league colours are a subset of the "
+p("The Tableau workbook (Fig. 1) opens on a guide page and contains five dashboards of three or four views each, laid out as a 2 x 2 grid (or a "
+  "large view plus two or three) to stay within four plus or minus one chunks per page, read top-to-bottom and left-to-right. Four parameters are "
+  "shared by every page (league, first and last matchweek, venue, include/exclude penalties), implemented as calculated boolean filters so that "
+  "one control drives all nine data sources [stolte2002]. KPI tiles above each dashboard summarise the current selection. The league colours are a subset of the "
   "Okabe-Ito palette [okabe2008]; simulated deuteranopia, protanopia and tritanopia [machado2009] keep every pair at least 17 CIELAB units apart. "
   "In every view the most important attribute is mapped to position on a common scale, the most accurate channel [cleveland1984].")
+p("The idiom follows the data type rather than habit. Multivariate categorical flows (delivery, phase, body part, outcome of each shot) get "
+  "parallel sets; a part-to-whole question over 80 clubs gets a treemap; eight quantitative style attributes per club get parallel coordinates "
+  "and, for one club against its league, the same axes in radial orientation; and the passing data, a weighted directed graph, is shown twice: "
+  "as a node-link diagram on the pitch (where the nodes' positions are themselves data) and as an adjacency matrix (which shows every pair and "
+  "the direction of each pass without edge crossings). Tableau has none of these marks, so their geometry (ribbons, polygons, lines, pitch "
+  "markings) is computed in the Python pipeline and drawn with polygon and line marks; the rows keep their filter keys, so the shared controls "
+  "still work.")
 
 # ---- Dashboard 1
 vis("V1", "Where do shots become goals?", 1,
@@ -235,7 +252,7 @@ vis("V1", "Where do shots become goals?", 1,
     "switchable by a parameter to shot count, xG per shot or goals minus xG per 100 shots. Cells with fewer than 10 shots are filtered out.",
     "{Locate, distribution} and {discover, features}: where on the pitch shots are taken and where they are scored (O1).",
     "Square marks positioned on the real pitch geometry (a drawn pitch is mapped as a Tableau background image to the StatsBomb coordinates), "
-    "colour = sequential orange luminance. Interaction: filtered by clicking V3, tooltips show shots, goals, conversion, xG per shot and goals - xG.",
+    "colour = sequential orange luminance. Interaction: filtered by clicking a club in V4, tooltips show shots, goals, conversion, xG per shot and goals - xG.",
     f"Goals are a close-range phenomenon: shots from the six-yard box convert {pct(Z['Six-yard box']['conv'])}, central-box shots "
     f"{pct(Z['Central box']['conv'])}, but edge-of-box and outside shots only {pct(Z['Edge / outside box']['conv'], 1)}. "
     f"{pct(X['V1_share_shots_outside_box'])} of non-penalty shots come from outside the box and produce only {pct(X['V1_share_goals_outside_box'])} of "
@@ -250,24 +267,35 @@ vis("V2", "Can we trust xG?", 1,
     f"shots produced {n(X['V2_total_goals_np'])} goals from {X['V2_total_xg_np']:.0f} xG. xG is therefore a fair, unbiased baseline at the "
     "aggregate level, although it cannot say which individual shots will go in.",
     "Calibration plot with dots following the diagonal line.")
-vis("V3", "Which kinds of chances convert?", 1,
-    "Two categorical keys: assist type (7 levels) and body-part group (3 levels shown). Values: conversion rate (sequential) and shot count.",
-    "{Compare, rank} chance types and {identify, extremes} the most and least productive combinations (O1).",
-    "Highlight table: area marks in a matrix, colour = conversion (blue luminance), label = conversion and count; rows sorted by shot volume. "
-    "Clicking a cell filters V1 and V2 (filter action).",
-    f"Through balls finished with the foot convert {pct(X['V3_throughball_ground_conv'])}, the best combination with over 100 shots; crossed "
-    f"headers convert only {pct(X['V3_cross_header_conv'])} from {n(X['V3_cross_header_shots'])} attempts, and set-piece deliveries even less. Cut-backs "
-    f"({pct(X['V3_cutback_conv'])}) beat crosses ({pct(X['V3_cross_conv'])}). Teams that cross a lot trade quality for volume.",
-    "Highlight table of conversion rates by assist type and body part.")
-vis("V4", "Do the four leagues shoot differently?", 1,
-    "Key: shot trait (6 measures as categories) x league (categorical, 4). Value: share of the league's shots with the trait (quantitative 0-1).",
-    "{Compare, distributions} of shot profiles between leagues (O1).",
-    "Cleveland dot plot: point marks on a shared horizontal position scale, colour hue = league (identity channel). It ignores the league parameter "
-    "so the comparison is always visible; hovering a league highlights it on the page.",
-    f"Serie A is distinct: the fewest shots inside the box ({pct(P4['Serie A']['inside'])} vs {pct(P4['La Liga']['inside'])} in La Liga) and the "
-    f"most shots under pressure ({pct(P4['Serie A']['pressure'])} vs {pct(P4['La Liga']['pressure'])}), consistent with deep, compact defending. "
-    f"Counter-attacks supply under 5% of shots in every league.",
-    "Dot plot comparing six shot traits across four leagues.")
+vis("V3", "How does a chance become a goal? Parallel sets", 1,
+    "Items: shots. Four categorical attributes per shot: delivery (assist type, 7 levels), phase of play (open play, counter-attack, set piece, "
+    "penalty), body part (3) and outcome (goal, saved, blocked, off target). Value: shot count for every combination of adjacent levels.",
+    "{Discover, dependencies} between categorical attributes and {trace, paths} from how a chance is created to how it ends (O1).",
+    "Parallel sets: one vertical axis per attribute, each split into bars whose height is proportional to the shots in that category; ribbons join "
+    "adjacent axes with width = shots and are coloured by outcome, so red goal ribbons can be followed back to the delivery that produced them. "
+    "Categories are ordered by domain meaning (from the most to the least direct delivery) rather than by size. The geometry is pre-computed for "
+    "every League x Venue x Penalties setting (30 settings) and drawn as Tableau polygons; hovering a ribbon highlights every ribbon with the same outcome.",
+    f"Of {n(SETS['shots_np'])} non-penalty shots, only {pct(SETS['goals_np'] / SETS['shots_np'], 1)} are goals and a quarter "
+    f"({pct(SETS['blocked_share'])}) never reach the goalkeeper. Relative to its category, the red ribbon is thickest from through balls, which convert "
+    f"{pct(SETS['conversion_by_delivery']['Through ball'], 1)} although they are only {pct(SETS['share_by_delivery']['Through ball'], 1)} of shots, and "
+    f"from cut-backs ({pct(SETS['conversion_by_delivery']['Cut-back'], 1)}); ground passes, the most common delivery "
+    f"({pct(SETS['share_by_delivery']['Ground pass'])}), convert only {pct(SETS['conversion_by_delivery']['Ground pass'], 1)}. "
+    f"{pct(SETS['header_share_of_crosses'])} of crossed chances are headers, which convert {pct(SETS['conversion_cross_header'], 1)} against "
+    f"{pct(SETS['conversion_cross_foot'], 1)} when the cross is met with a foot. Counter-attacks convert {pct(SETS['counter_conversion'], 1)}, "
+    f"well above open play ({pct(SETS['open_conversion'], 1)}) and set pieces ({pct(SETS['setpiece_conversion'], 1)}).",
+    "Parallel sets with four axes (delivery, phase, body part, outcome) joined by ribbons, goal ribbons in red.")
+TOP = TRM["top"]
+vis("V4", "Who creates the chances? Treemap", 1,
+    "Items: the 80 clubs, each with one quantitative value (season xG, the sum over its shots) and one categorical attribute (league).",
+    "{Summarize, distribution} and {compare} each club's part of the whole: how concentrated is chance creation (O1).",
+    "Treemap: area = xG, colour hue = league (the same Okabe-Ito league colours as every other page), label = a broadcast-style 3-letter club code. "
+    "A first version nested clubs inside their leagues, but in a 700-pixel zone the squarified layout gave the largest clubs thin slivers that "
+    "Tableau cannot label, so we kept a single level and let colour carry the league. Clicking a club filters the pitch, V2 and the KPI tiles to it.",
+    f"{TOP[0][0]} ({TOP[0][2]:.0f} non-penalty xG), {TOP[1][0]} ({TOP[1][2]:.0f}) and {TOP[2][0]} ({TOP[2][2]:.0f}) are the largest blocks; the "
+    f"top ten clubs create {pct(TRM['top10_share'])} of all chances (an even split would be 12.5%) and the biggest creator {TRM['ratio_top_bottom']:.0f} "
+    f"times as much as the smallest ({TRM['bottom'][-1][0]}, {TRM['bottom'][-1][2]:.0f}). The four leagues contribute almost equal areas "
+    f"({', '.join(f'{k} {pct(v)}' for k, v in TRM['league_share'].items())}), so the inequality is between clubs, not between leagues.",
+    "Treemap of 80 clubs sized by expected goals, coloured by league.")
 
 # ---- Dashboard 2
 vis("V5", "Whose league table lies the most?", 2,
@@ -375,39 +403,92 @@ vis("V15", "Did the betting market see it coming?", 4,
     f"n = {X['V15_heavy_home_fav']['n']}) won {pct(X['V15_heavy_home_fav']['home_win'])}, above the {pct(X['V15_heavy_home_fav']['mean_market'])} the "
     "market implied. Orange dots in the top-right corner are true upsets in which the favourite also out-created its opponent.",
     "Scatter plot of market vs xG win probability coloured by result.")
-vis("V16", "Style map: who keeps the ball, who presses?", 4,
-    "Key: team. Values: possession (share of passes) and PPDA (opponent passes allowed per defensive action in the opponent's 60%; lower = more "
-    "pressing), points per match (size), league (categorical).",
-    "{Identify, clusters} of playing style and {identify, correlation} between style and success (O4).",
-    "Scatter plot with the PPDA axis reversed (intense pressing at the top), median reference lines, colour = league, size = points per match, team labels.",
-    f"Possession goes with pressing (r = {X['V16_press_poss_corr']:.2f}) and with points (r = {X['V16_poss_pts_corr']:.2f}); Barcelona and PSG combine "
-    f"the most possession with intense pressing. Leicester is the exception again: {pct(X['V16_leicester']['poss'])} possession, 18th of 20 in England, "
-    "a counter-attacking champion.",
-    "Scatter plot of possession vs PPDA, one dot per team.")
+vis("V16", "Style DNA: parallel coordinates of every club", 4,
+    "Items: the 80 clubs. Eight quantitative attributes per club (possession, field tilt, pressing as PPDA, height of defensive actions, average "
+    "pass length, crosses per match, non-penalty xG for and against per match), each recomputed as a season ratio for the current controls; league "
+    "(categorical).",
+    "{Discover, correlation} between style attributes and {identify, clusters and outliers} of style across eight dimensions at once (O4).",
+    "Parallel coordinates: one vertical axis per attribute, each min-max scaled from the lowest club (bottom) to the highest (top), with pressing and "
+    "xG against flipped so that up always means more pressing and better defence; one line per club coloured by league. The selected club is "
+    "drawn as a thick black line on a second, synchronised axis so it is never hidden. Axis order puts related attributes next to each other, "
+    "because only adjacent axes can be compared. Clicking a line loads that club into page 5 (parameter action).",
+    f"Lines run parallel between possession, field tilt and chances made (rank correlations with points {STY['spearman_vs_points']['Possession']:.2f}, "
+    f"{STY['spearman_vs_points']['Field tilt']:.2f} and {STY['spearman_vs_points']['Chances made']:.2f}), and cross between possession and pass length "
+    f"(rho = {STY['passlen_vs_possession_rho']:.2f}): teams that keep the ball pass short. Pressing goes with a high line (rho = "
+    f"{STY['pressing_vs_line_rho']:.2f}). Leicester's black line is the outlier: {ordn(STY['leicester_rank']['Possession'])} of 80 in possession but "
+    f"{ordn(STY['leicester_rank']['Pass length'])} in pass length and {ordn(STY['leicester_rank']['Chances made'])} in chances made, a direct counter-attacking champion.",
+    "Parallel coordinates with eight style axes and one line per club; Leicester City in black.")
+
+# ---- Dashboard 5
+LEI_N = NET["examples"]["Leicester City"]
+BAR_N = NET["examples"]["Barcelona"]
+vis("V17", "Who passes to whom? Passing network on the pitch", 5,
+    "A network: nodes = the 14 most-used players of the selected club, positioned at their average location when passing or receiving "
+    "(spatial); links = pairs, weighted by completed open-play passes between them in either direction over the season; node size = passes made "
+    "plus received; position group (categorical). Computed from all on-ball events of the season.",
+    "{Explore, topology}: which players are the hubs and which channels the ball travels through, and {compare} clubs (O5).",
+    "Node-link diagram on a pitch drawn from line geometry (StatsBomb coordinates, attacking left to right). Because positions carry meaning, a "
+    "force-directed layout would discard information, so the pitch is the layout. Only the 30 heaviest links are drawn to avoid a hairball; link "
+    "width = passes, node colour = position group. Hovering a player highlights him in V18.",
+    f"Leicester's network funnels through Danny Drinkwater, who takes part in {pct(LEI_N['hub_share'])} of the passes among the 14 (the median "
+    f"hub across 80 clubs: {pct(NET['hub_share_median'])}), and the heaviest links run down the right towards Mahrez. Barcelona's is flatter "
+    f"(hub {BAR_N['hub']}, {pct(BAR_N['hub_share'])}) and carries twice the traffic: {n(BAR_N['internal_passes'])} passes among its 14 against Leicester's "
+    f"{n(LEI_N['internal_passes'])}. Across clubs, network density goes with possession (rho = {NET['density_vs_possession_rho']:.2f}) and points "
+    f"(rho = {NET['density_vs_points_rho']:.2f}), while dependence on one hub does not predict points (rho = {NET['hub_share_vs_points_rho']:.2f}).",
+    "Passing network of Leicester City drawn on a football pitch, Drinkwater at the centre.")
+LTP = MAT["leicester_top_pairs"]
+assert LTP[2][0] == LTP[0][1] and LTP[2][1] == LTP[0][0], "return pass is not the 3rd pair any more"
+vis("V18", "The same network as a matrix", 5,
+    "The same weighted graph as V17, but directed: rows = passer, columns = receiver (both the 14 players), cell value = completed open-play passes.",
+    "{Lookup and compare} the strength and direction of every pair, including the weak pairs V17 hides (O5).",
+    "Adjacency matrix: square marks with sequential blue luminance and the count as a label. Rows and columns are ordered by average pitch position "
+    "from the goalkeeper to the most advanced player, a domain ordering that places defenders' passes in the top-left block and attacking "
+    "combinations bottom-right. Matrices scale to dense graphs and show direction without crossings, the classic trade-off against node-link.",
+    f"The strongest Leicester pair is {LTP[0][0]} to {LTP[0][1]} ({LTP[0][2]} passes), and the return pass, {LTP[2][0].split()[-1]} to "
+    f"{LTP[2][1].split()[-1]}, is weaker ({LTP[2][2]}): the matrix "
+    f"shows the direction that V17 averages away. Vardy receives most from {MAT['leicester_to_vardy'][0][0]} ({MAT['leicester_to_vardy'][0][1]}) and "
+    f"{MAT['leicester_to_vardy'][1][0]} ({MAT['leicester_to_vardy'][1][1]}), while the goalkeeper starts only {pct(MAT['leicester_gk_share'], 1)} "
+    f"of the passes. Barcelona's busiest pair, {MAT['barcelona_top_pairs'][0][0]} to {MAT['barcelona_top_pairs'][0][1]}, made "
+    f"{MAT['barcelona_top_pairs'][0][2]} passes, about twice Leicester's.",
+    "Matrix of passes between 14 Leicester players, darker cells for more passes.")
+vis("V19", "Style radar: one club against its league", 5,
+    "The eight style attributes of V16 for the selected club and the other clubs of its league, each scaled between the lowest and highest of all 80 clubs.",
+    "{Summarize} one club's style and {compare} it with its league (O5).",
+    "Radar (star) plot: the same axes as V16 in radial instead of parallel orientation, rings at the lowest, middle and highest club. The "
+    "selected club is a filled black polygon, the other clubs of its league thin blue-grey outlines. Radial layouts make a single profile easy to "
+    "recognise as a shape but are worse than parallel axes for reading values, so V16 stays the view for comparison and V19 the view for one club.",
+    f"Leicester's polygon is a lopsided shape: long on pass length and chances made, short on possession and pressing; Barcelona's is the "
+    f"opposite, the largest shape in La Liga: {ordn(STY['barcelona_rank']['Possession'])} of 80 in possession, {ordn(STY['barcelona_rank']['Field tilt'])} in field tilt and {ordn(STY['barcelona_rank']['Chances made'])} in chances made.",
+    "Radar plot with eight axes, Leicester City's polygon in black over the outlines of the other Premier League clubs.")
 
 # ---------------------------------------------------------------- 3 Discussion
 h1("Discussion and Future Work")
 h2("Strengths")
 bl(["The data are complete for four leagues and validated end to end (every score rebuilt, every join checked), so the views are trustworthy.",
     "Expected values (xG, xPts, z-scores) and exposure-adjusted rates turn noisy counts into fair comparisons, which is exactly the stakeholders' need.",
-    "Idioms follow the key types: lines only for ordered keys, dumbbells, dot plots and box plots for comparisons, a real pitch for spatial data.",
-    "Interaction is linked across all six data sources through shared parameters, and a parameter action connects the scatter to the season race."])
+    "Idioms follow the data types: lines only for ordered keys, dumbbells and box plots for comparisons, a real pitch for spatial data, parallel "
+    "sets for categorical flows, parallel coordinates and a radar for multivariate style, and a node-link diagram paired with a matrix for the network.",
+    "Interaction is linked across all nine data sources through shared parameters, and parameter actions connect V6 and V16 to the season race "
+    "and to the team-anatomy page."])
 h2("Weaknesses and limitations")
 bl(["xG is StatsBomb's proprietary model; it does not include the shooter's skill or the goalkeeper, so 'luck' partly includes finishing and keeping quality.",
     "One season only: skill estimates (V7) would be more reliable over several seasons; StatsBomb's open data has no other complete season for these leagues.",
     "Elo ratings are computed within each league, so they compare clubs inside a league but not across leagues; market probabilities fill that gap.",
     "Game-state results mix tactics with selection (strong teams lead more often); V10 adjusts for exposure but not for team strength.",
-    "The xG-based win probability in V15 is measured after the match, so it is evidence, not a competing forecast."])
+    "The xG-based win probability in V15 is measured after the match, so it is evidence, not a competing forecast.",
+    "Passing networks (V17, V18) are season totals of each club's 14 most-used players, so they ignore the matchweek control and blur tactical changes."])
 h2("Lessons learned")
 bl(["Most of the effort was data work: event JSON had to be flattened, re-scored and validated before any chart was honest.",
     "Definitions matter: StatsBomb tags whole possessions 'From Throw In' or 'From Free Kick', which first labelled 40% of all xG as set-piece xG; "
     f"restricting to direct set pieces gives a defensible {pct(S['setpiece_xg_share'])}.",
     "Stoppage time must be handled explicitly, and rates must be divided by exposure, or the most natural charts mislead.",
-    "Building the workbook from code made every view reproducible but required learning Tableau's XML (background images, parameter actions)."])
+    "Building the workbook from code made every view reproducible but required learning Tableau's XML (background images, parameter actions).",
+    "Tableau lacks parallel sets, networks and radars; computing their geometry in Python and keeping each row's filter keys let them respond to "
+    "the shared controls like any native chart."])
 h2("Future work")
 bl(["Add StatsBomb 360 freeze-frame data (available for later tournaments) to model space and defensive shape around each shot.",
     "Extend to several seasons to separate repeatable finishing skill from variance with shrinkage estimates.",
-    "Train our own transparent xG model and show its uncertainty, and add passing networks for style analysis."])
+    "Train our own transparent xG model and show its uncertainty, and build passing networks per match so they can follow the matchweek control."])
 
 # ---------------------------------------------------------------- 4 Individual contribution
 h1("Individual Contribution")
@@ -419,9 +500,9 @@ p("All members reviewed each other's views against the course's expressiveness a
 
 # ---------------------------------------------------------------- 5 Conclusion
 h1("Conclusion")
-p(f"{SHORT} turns {n(L['raw_events_total'])} raw events from {n(S['n_matches'])} matches into four linked dashboards that let football's domain "
+p(f"{SHORT} turns {n(L['raw_events_total'])} raw events from {n(S['n_matches'])} matches into five linked dashboards that let football's domain "
   f"experts look beyond the scoreline. The tool shows where goals really come from, that the 2015/16 table rewarded Leicester City by "
   f"{LEI['gap']:.0f} points more than its chances deserved and punished Toulouse by {abs(TOU['gap']):.0f}, that genuine finishing skill is rarer "
-  f"than goal tallies suggest, that matches open up late and that home advantage, strength and style all shape chance quality without deciding "
-  "single matches. For analysts, scouts and journalists the message is the same: judge processes by expected values, and treat one season of "
+  f"than goal tallies suggest, that matches open up late, that home advantage, strength and style all shape chance quality without deciding "
+  "single matches, and that a champion can be built on a direct, Drinkwater-centred passing network rather than on possession. For analysts, scouts and journalists the message is the same: judge processes by expected values, and treat one season of "
   "results with caution.")

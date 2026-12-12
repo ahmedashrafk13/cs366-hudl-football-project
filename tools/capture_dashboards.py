@@ -15,7 +15,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "figures" / "dashboards"
 OUT.mkdir(parents=True, exist_ok=True)
-DASHES = ["Start Here", "1 Where Goals Come From", "2 Skill or Luck", "3 Time Score and Venue", "4 Strength Markets and Style"]
+DASHES = ["Start Here", "1 Where Goals Come From", "2 Skill or Luck", "3 Time Score and Venue", "4 Strength Markets and Style", "5 Team Anatomy"]
 TABLEAU = r"C:\Program Files\Tableau\Tableau 2026.2\bin\tableau.exe"
 
 

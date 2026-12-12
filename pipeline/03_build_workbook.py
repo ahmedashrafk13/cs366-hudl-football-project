@@ -5,10 +5,13 @@ Builds the Tableau workbook "Beyond_the_Scoreline.twbx" from the cleaned tables.
   1 Where Goals Come From           Ahmed      V1-V4   (shots)
   2 Skill or Luck                   Muhammad   V5-V8   (team matches, players)
   3 Time, Score and Venue           Zaid       V9-V12  (shots, game states, team matches)
-  4 Strength, Markets and Style     all        V13-V16 (matches, team matches)
+  4 Strength, Markets and Style     all        V13-V16 (matches, team style)
+  5 Team Anatomy                    all        V17-V19 (passing network, pass matrix, style radar)
 
 Global parameters shared by every page: League, From/To matchweek, Venue, Penalties.
-Page parameters: pitch metric (D1), team + minimum shots + Top N (D2).
+Page parameters: pitch metric (D1), team + minimum shots + Top N (D2), team (D4, D5).
+Expert idioms (Lectures 15-22): V3 parallel sets, V4 treemap, V16 parallel coordinates, V17 node-link network on the pitch,
+V18 adjacency matrix, V19 radial (radar) layout. Their geometry comes from 01c_expert_tables.py.
 """
 import json
 import sys
@@ -40,12 +43,34 @@ OUTCOME_COLORS = {"xG winner won": BLUE, "Draw": "#b8c2cc", "xG winner lost": "#
 RESULT_COLORS = {"Home win": BLUE, "Draw": "#b8c2cc", "Away win": "#D55E00"}
 FIN_COLORS = {"Clinical (z > 1.96)": BLUE, "Within the luck band": "#b8c2cc", "Wasteful (z < -1.96)": "#D55E00"}
 STATE_COLORS = {"Trailing": "#D55E00", "Level": "#8a96a3", "Leading": BLUE}
+SHOT_OUT_COLORS = {"Goal": RED, "Saved": "#7fa7c9", "Blocked": "#a9b4bf", "Off target": "#d5dae0"}
+POS_COLORS = {"Goalkeeper": "#6b7a8a", "Defender": "#56B4E9", "Midfielder": "#E69F00", "Forward": RED}
+SEL_COLOR = INK
 NL = "\n"
 
 # ---------------------------------------------------------------------------
 # Tableau copies of the clean tables
 # ---------------------------------------------------------------------------
+CLUB_CODES = {  # broadcast-style 3-letter codes, used to label the small boxes of the V4 treemap
+    "Athletic Club": "ATH", "Atlético Madrid": "ATM", "Barcelona": "BAR", "Celta Vigo": "CEL", "Eibar": "EIB", "Espanyol": "ESP",
+    "Getafe": "GET", "Granada": "GRA", "Las Palmas": "LPA", "Levante UD": "LEV", "Málaga": "MAL", "RC Deportivo La Coruña": "DEP",
+    "Rayo Vallecano": "RAY", "Real Betis": "BET", "Real Madrid": "RMA", "Real Sociedad": "RSO", "Sevilla": "SEV",
+    "Sporting Gijón": "SPO", "Valencia": "VAL", "Villarreal": "VIL",
+    "AS Monaco": "MON", "Angers": "ANG", "Bastia": "BAS", "Bordeaux": "BOR", "Gazélec Ajaccio": "GFC", "Guingamp": "GUI",
+    "Lille": "LIL", "Lorient": "LOR", "Lyon": "LYO", "Montpellier": "MTP", "Nantes": "NAN", "OGC Nice": "NIC",
+    "Olympique de Marseille": "OM", "Paris Saint-Germain": "PSG", "Rennes": "REN", "Saint-Étienne": "STE",
+    "Stade Malherbe Caen": "CAE", "Stade de Reims": "REI", "Toulouse": "TOU", "Troyes": "TRO",
+    "AFC Bournemouth": "BOU", "Arsenal": "ARS", "Aston Villa": "AVL", "Chelsea": "CHE", "Crystal Palace": "CRY", "Everton": "EVE",
+    "Leicester City": "LEI", "Liverpool": "LIV", "Manchester City": "MCI", "Manchester United": "MUN", "Newcastle United": "NEW",
+    "Norwich City": "NOR", "Southampton": "SOU", "Stoke City": "STK", "Sunderland": "SUN", "Swansea City": "SWA",
+    "Tottenham Hotspur": "TOT", "Watford": "WAT", "West Bromwich Albion": "WBA", "West Ham United": "WHU",
+    "AC Milan": "MIL", "AS Roma": "ROM", "Atalanta": "ATA", "Bologna": "BOL", "Carpi": "CAR", "Chievo": "CHI", "Empoli": "EMP",
+    "Fiorentina": "FIO", "Frosinone": "FRO", "Genoa": "GEN", "Hellas Verona": "VER", "Inter Milan": "INT", "Juventus": "JUV",
+    "Lazio": "LAZ", "Napoli": "NAP", "Palermo": "PAL", "Sampdoria": "SAM", "Sassuolo": "SAS", "Torino": "TOR", "Udinese": "UDI",
+}
 S = pd.read_csv(CLEAN / "shots.csv")
+S["team_code"] = S.team.map(CLUB_CODES)
+assert S.team_code.notna().all(), sorted(S[S.team_code.isna()].team.unique())
 S.to_csv(TAB / "shots.csv", index=False)
 TMdf = pd.read_csv(CLEAN / "team_matches.csv")
 TMdf.to_csv(TAB / "team_matches.csv", index=False)
@@ -54,6 +79,9 @@ long[["match_id", "league", "matchweek", "team", "venue", "kind", "value"]].to_c
 pd.read_csv(CLEAN / "matches.csv").to_csv(TAB / "matches.csv", index=False)
 pd.read_csv(CLEAN / "players.csv").to_csv(TAB / "players.csv", index=False)
 pd.read_csv(CLEAN / "game_states.csv").to_csv(TAB / "game_states.csv", index=False)
+for _f in ("shot_sets.csv", "style_long.csv", "pass_network.csv"):      # written by 01c_expert_tables.py
+    pd.read_csv(CLEAN / _f).to_csv(TAB / _f, index=False)
+NSTATS = json.loads((CLEAN / "network_stats.json").read_text()) if (CLEAN / "network_stats.json").exists() else {}
 TEAMS = sorted(TMdf.team.unique())
 
 CAP = {"xg": "xG", "npxg": "npxG", "xa": "xA", "xpts": "xPts", "ppda": "PPDA", "elo": "Elo", "id": "ID", "pct": "%",
@@ -171,7 +199,8 @@ sh_ds.add(
     Col("Assist Label", "string", "measure", "nominal", in_csv=False, caption="Cell label",
         formula='STR(ROUND(SUM([is_goal]) / COUNT([shot_id]) * 100, 1)) + "%  (" + STR(COUNT([shot_id])) + ")"'),
 )
-SH_PAL = [(X("league").inst, LEAGUE_COLORS)]
+sh_ds.add(Col("League of Club", "string", "measure", "nominal", in_csv=False, caption="League (of the club)", formula="MIN([league])"))
+SH_PAL = [(X("league").inst, LEAGUE_COLORS), (X("League of Club", "usr", "nk").inst, LEAGUE_COLORS)]
 sh_ds.palettes = list(SH_PAL)
 
 # ---------------------------------------------------------------------------
@@ -333,6 +362,99 @@ mt.add(
 )
 mt.palettes = [(MF("xG Verdict").inst, OUTCOME_COLORS), (MF("result").inst, RESULT_COLORS)]
 
+# ---------------------------------------------------------------------------
+# DS7 shot parallel sets (V3): pre-computed ribbons, one geometry per League x Venue x Penalties setting
+# ---------------------------------------------------------------------------
+ss = DataSource("federated.shotsets", "Shot pathways: parallel-set ribbons (pre-computed, 30 control settings)", "shot_sets.csv",
+                read_cols("shot_sets.csv", str_cols=["Outcome", "To", "Label", "From"]))
+dimify(ss, ["Vertex"])
+Q = lambda c, d="none", t="nk": F(ss.name, c, d, t)  # noqa: E731
+ss.add(
+    Col("Global Filter", "boolean", in_csv=False, formula=f"[League Sel] = {PL_} AND [Venue Sel] = {PV} AND [Penalty Sel] = {PP}"),
+    Col("Y Poly", "real", "measure", "quantitative", in_csv=False, formula='IF [Kind] <> "label" THEN [Y] ELSE 99 END'),
+    Col("Y Lab", "real", "measure", "quantitative", in_csv=False, formula='IF [Kind] = "label" THEN [Y] ELSE 99 END'),
+)
+ss.cols["Shots"].fmt = "n#,##0"
+ss.cols["Share"].fmt = "p0.0%"
+ss.palettes = [(Q("Colour Key").inst, {**SHOT_OUT_COLORS, "Axis bar": INK})]
+
+# ---------------------------------------------------------------------------
+# DS8 team style (V16 parallel coordinates, V19 radar): 8 axes as team-match numerator / denominator + radar grid rows
+# ---------------------------------------------------------------------------
+STYLE_AXES = [("Possession", "share of passes"), ("Field tilt", "final-third share"), ("Pressing", "low PPDA on top"),
+              ("Line height", "def. actions (m)"), ("Pass length", "avg. pass (m)"), ("Crosses", "per match"),
+              ("Chances made", "npxG for"), ("Chances denied", "low npxG ag. on top")]
+R0 = 0.15
+sty = DataSource("federated.style", "Team style: 8 axes per team-match (numerator / denominator) + radar grid", "style_long.csv",
+                 read_cols("style_long.csv", str_cols=["Shape ID"]), hierarchies={"Competition": ["league", "team"]})
+dimify(sty, ["match_id", "matchweek", "Axis", "Vertex"])
+Y_ = lambda c, d="none", t="nk": F(sty.name, c, d, t)  # noqa: E731
+sty.add(
+    Col("Global Filter", "boolean", in_csv=False, formula=f'[Kind] = "grid" OR ({LG} AND {MW} AND {VN})'),
+    Col("Global Filter No League", "boolean", in_csv=False, formula=f'[Kind] = "grid" OR ({MW} AND {VN})'),
+    Col("Same League", "boolean", in_csv=False, caption="Club in the selected team's league",
+        formula=f'[Kind] = "grid" OR [league] = {{FIXED : MIN(IF [team] = {PT} THEN [league] END)}}'),
+    Col("Team KPI Filter", "boolean", in_csv=False, formula=f'[Kind] = "style" AND [team] = {PT} AND {MW} AND {VN}'),
+    Col("PC Row", "boolean", in_csv=False, caption="Style row on axes 1-8", formula='[Kind] = "style" AND [Axis] <= 8'),
+    Col("Axis Pos", "real", "measure", "quantitative", in_csv=False, caption="Axis", formula="[Axis]"),
+    Col("Team Value", "real", "measure", "quantitative", in_csv=False, fmt="n0.00", caption="Club value on this axis",
+        formula="{FIXED [team], [Axis]: SUM([Num]) / SUM([Den])}"),
+    Col("Axis Lo", "real", "measure", "quantitative", in_csv=False, formula="{FIXED [Axis]: MIN([Team Value])}"),
+    Col("Axis Hi", "real", "measure", "quantitative", in_csv=False, formula="{FIXED [Axis]: MAX([Team Value])}"),
+    Col("Scaled", "real", "measure", "quantitative", in_csv=False, fmt="p0%", caption="Position on axis (lowest to highest club)",
+        formula=("IF [Invert] = 1 THEN ([Axis Hi] - [Team Value]) / ([Axis Hi] - [Axis Lo]) "
+                 "ELSE ([Team Value] - [Axis Lo]) / ([Axis Hi] - [Axis Lo]) END")),
+    Col("Shown Value", "string", "measure", "nominal", in_csv=False, caption="Value",
+        formula=('IF MIN([Axis]) <= 2 THEN STR(ROUND(MIN([Team Value]) * 100, 1)) + "%" '
+                 'ELSE STR(ROUND(MIN([Team Value]), 2)) END')),
+    Col("Scaled Sel", "real", "measure", "quantitative", in_csv=False, fmt="p0%", caption="Position on axis (selected club)",
+        formula=f"IF [team] = {PT} THEN [Scaled] ELSE 99 END"),
+    Col("End Label", "string", "measure", "nominal", in_csv=False, caption="Club (line end)",
+        formula=f"IF MIN([Axis]) = 8 AND MIN([team]) = {PT} THEN MIN([team]) END"),
+    Col("Radar Colour", "string", in_csv=False, caption="Radar line",
+        formula=f'IF [Kind] = "grid" THEN "Grid" ELSEIF [team] = {PT} THEN "Selected club" ELSE "Other clubs in its league" END'),
+    Col("Radar Key", "string", in_csv=False, caption="Radar shape", formula='IF [Kind] = "grid" THEN [Shape ID] ELSE [team] END'),
+    Col("Radar Path", "integer", "dimension", "ordinal", in_csv=False, caption="Radar vertex",
+        formula='IF [Kind] = "grid" THEN [Vertex] ELSE [Axis] END'),
+    Col("Radar R", "real", "measure", "quantitative", in_csv=False, formula=f"{R0} + (1 - {R0}) * [Scaled]"),
+    Col("Radar X", "real", "measure", "quantitative", in_csv=False, caption="Radar x",
+        formula='IF [Kind] = "grid" THEN [GX] ELSE [Radar R] * SIN(2 * PI() * ([Axis] - 1) / 8) END'),
+    Col("Radar Y", "real", "measure", "quantitative", in_csv=False, caption="Radar y",
+        formula='IF [Kind] = "grid" THEN [GY] ELSE [Radar R] * COS(2 * PI() * ([Axis] - 1) / 8) END'),
+    Col("Radar Y Sel", "real", "measure", "quantitative", in_csv=False, caption="Radar y (selected club)",
+        formula=f'IF [Kind] = "style" AND [team] = {PT} THEN [Radar R] * COS(2 * PI() * ([Axis] - 1) / 8) ELSE 99 END'),
+    Col("Team Possession", "real", "measure", "quantitative", in_csv=False, fmt="p0.0%", caption="Possession",
+        formula="SUM(IF [Axis] = 1 THEN [Num] END) / SUM(IF [Axis] = 1 THEN [Den] END)"),
+    Col("Team PPDA", "real", "measure", "quantitative", in_csv=False, fmt="*0.0", caption="PPDA (lower = more pressing)",
+        formula="SUM(IF [Axis] = 3 THEN [Num] END) / SUM(IF [Axis] = 3 THEN [Den] END)"),
+)
+sty.palettes = [(Y_("Radar Colour").inst, {"Selected club": SEL_COLOR, "Other clubs in its league": "#9fb0c2", "Grid": "#dde2e7"}),
+                (Y_("league").inst, LEAGUE_COLORS)]
+
+# ---------------------------------------------------------------------------
+# DS9 passing networks (V17 node-link on the pitch, V18 passer x receiver matrix); season totals, StatsBomb events
+# ---------------------------------------------------------------------------
+nw = DataSource("federated.passnet", "Season passing networks: 14 most-used players per club (open-play completed passes)",
+                "pass_network.csv", read_cols("pass_network.csv", str_cols=["Shape ID", "Player", "Short", "Receiver",
+                                                                            "Receiver Short", "Pair", "Position", "team", "league"]))
+dimify(nw, ["Vertex"])
+N_ = lambda c, d="none", t="nk": F(nw.name, c, d, t)  # noqa: E731
+nw.add(
+    Col("Team Filter", "boolean", in_csv=False, caption="Selected club (pitch lines always kept)",
+        formula=f'[Kind] = "pitch" OR [team] = {PT}'),
+    Col("Line Y", "real", "measure", "quantitative", in_csv=False, formula='IF [Kind] = "pitch" OR [Kind] = "edge" THEN [Y] ELSE 99 END'),
+    Col("Node Y", "real", "measure", "quantitative", in_csv=False, formula='IF [Kind] = "node" THEN [Y] ELSE 99 END'),
+    Col("Line Kind", "string", in_csv=False, caption="Line", formula='IF [Kind] = "pitch" THEN "Pitch marking" ELSE "Passing link" END'),
+    Col("Line Width", "real", "measure", "quantitative", in_csv=False, fmt="n#,##0", caption="Passes between the pair",
+        formula='MIN(IF [Kind] = "edge" THEN [Weight] ELSE 0 END)'),
+    Col("Pass Count", "real", "measure", "quantitative", in_csv=False, fmt="n#,##0", caption="Completed passes", formula="SUM([Passes])"),
+)
+nw.cols["Betweenness"].fmt = "n0.000"
+nw.cols["Involvement"].caption = "Passes made + received"
+nw.cols["Strength"].caption = "Passes with the other 13"
+nw.palettes = [(N_("Position").inst, POS_COLORS),
+               (N_("Line Kind").inst, {"Pitch marking": "#c9cfd6", "Passing link": "#6b7a8a"})]
+
 
 def tip(*items):
     out = []
@@ -377,7 +499,7 @@ kpi("KPI GmX", sh_ds, GMX, "Goals minus xG", color=RED, filt=GF)
 BA, BU, PMET = X("Bin Across", "none", "qk"), X("Bin Up", "none", "qk"), X("Pitch Metric", "usr", "qk")
 add(Sheet("V1 Shot Map", sh_ds, rows=BU.full, cols=BA.full,
           title="V1  Where do shots become goals?",
-          subtitle="Attacking half, goal at the top; each square is a 4 x 4 yard cell with 10+ shots, coloured by {P:Parameter 6}. Click V3 to filter.",
+          subtitle="Attacking half, goal at the top; each square is a 4 x 4 yard cell with 10+ shots, coloured by {P:Parameter 6}. Click a club in V4 to filter.",
           bool_filters=[GF], measure_filters=[(SHOTS, 10, None)], no_grid=True,
           axis_ranges=[(BA.full, "cols", 0, 80), (BU.full, "rows", 60, 122)],
           hide_axes=[(BA.full, "cols"), (BU.full, "rows")],
@@ -401,29 +523,36 @@ add(Sheet("V2 xG Calibration", sh_ds, rows=f"({RATE.full} + {DIAG.full})", cols=
                  Pane(mark="Line", pane_id=2, y_axis=DIAG.full, path=X("xg_band"), mark_color="#b8c2cc", mark_size=1.0,
                       tooltip_runs=tip("Perfect calibration: goal rate = predicted xG"))]))
 
-BG, AST = X("Body Group", "usr", "nk"), X("assist_type")
-add(Sheet("V3 Chance Type Matrix", sh_ds, rows=AST.full, cols=X("Body Group").full,
-          title="V3  Which kinds of chances convert?",
-          subtitle="Label = conversion rate (shots). Colour = conversion rate. Other body parts (<1% of shots) hidden. Click a cell to filter V1 and V2.",
-          bool_filters=[GF], no_grid=True, sorts=[(AST, SHOTS, "DESC", "rows")],
-          cat_filters=[(X("Body Group"), ["Other body part"], True)],
-          header_widths=[(AST.full, 240)], palette_rules=[(CONV, "blue_10_0", "interpolated", None, False)],
-          panes=[Pane(mark="Square", color=CONV, text=[X("Assist Label", "usr", "nk")], labels=True,
-                      tooltip=[SHOTS, GOALS, XG, XPS, CONV],
-                      tooltip_runs=tip(("#", AST), (", ", X("Body Group")), (NL + "Shots: ", SHOTS), (NL + "Goals: ", GOALS),
-                                       (NL + "Conversion: ", CONV), (NL + "xG per shot: ", XPS), (NL + "xG total: ", XG)))]))
+QX, QYP, QYL = Q("X", "avg", "qk"), Q("Y Poly", "avg", "qk"), Q("Y Lab", "avg", "qk")
+SET_AXES = ["Delivery (assist)", "Phase of play", "Body part", "Outcome"]
+add(Sheet("V3 Shot Pathways", ss, rows=f"({QYP.full} + {QYL.full})", cols=QX.full,
+          title="V3  How does a chance become a goal? Parallel sets of every shot",
+          subtitle=("Each shot flows delivery > phase > body part > outcome; ribbon width = shots, red = the ones that went in. "
+                    "Season totals for the League, Venue and Penalties controls. Hover a ribbon to trace its outcome."),
+          bool_filters=[Q("Global Filter")], no_grid=True, fold=[(QYL.full, "rows")],
+          axis_ranges=[(QX.full, "cols", -1.24, 4.14), (QYP.full, "rows", -0.12, 1.02), (QYL.full, "rows", -0.12, 1.02)],
+          hide_axes=[(QX.full, "cols"), (QYP.full, "rows"), (QYL.full, "rows")],
+          annotations=[{"x_axis": QX.full, "x": k, "y_axis": QYP.full, "y": -0.075, "dx": 0, "dy": 0, "width": 150,
+                        "runs": [(t, True, INK, 9)]} for k, t in enumerate(SET_AXES)],
+          panes=[Pane(mark="Polygon"),
+                 Pane(mark="Polygon", pane_id=1, y_axis=QYP.full, color=Q("Colour Key"), lod=[Q("Shape ID"), Q("Outcome")],
+                      path=Q("Vertex", "none", "ok"), opacity=0.75,
+                      tooltip=[Q("Axis"), Q("From"), Q("To"), Q("Shots", "min", "qk"), Q("Share", "min", "qk")],
+                      tooltip_runs=tip(("#", Q("From")), (" > ", Q("To")), (NL + "", Q("Axis")), (NL + "Outcome: ", Q("Outcome")),
+                                       (NL + "Shots: ", Q("Shots", "min", "qk")), (NL + "Share of all shots shown: ", Q("Share", "min", "qk")))),
+                 Pane(mark="Text", pane_id=2, y_axis=QYL.full, text=[Q("Label")], lod=[Q("Shape ID")],
+                      label_runs=[("", Q("Label"), False, 8, INK)])]))
 
-SIB, SHD, SSP, SCO, SFT, SUP = (X(c, "usr", "qk") for c in ("Share Inside Box", "Share Headers", "Share Set Piece", "Share Counter",
-                                                            "Share First Time", "Share Under Pressure"))
-add(Sheet("V4 League Shot Profile", sh_ds, rows=f"[{sh_ds.name}].[:Measure Names]", cols=f"[{sh_ds.name}].[Multiple Values]",
-          title="V4  Do the four leagues shoot differently?",
-          subtitle="Cleveland dot plot: share of each league's shots with each trait (ignores the League control). Hover a league to highlight it.",
-          bool_filters=[X("Global Filter No League")], measure_values=[SIB, SFT, SUP, SHD, SSP, SCO],
-          panes=[Pane(mark="Circle", color=X("league"), mark_size=1.8, opacity=0.9,
-                      tooltip=[SHOTS, SIB, SHD, SSP, SCO, SFT, SUP],
-                      tooltip_runs=tip(("#", X("league")), (NL + "Shots: ", SHOTS), (NL + "Inside the box: ", SIB),
-                                       (NL + "Headers: ", SHD), (NL + "From set pieces: ", SSP), (NL + "From counters: ", SCO),
-                                       (NL + "First-time: ", SFT), (NL + "Under pressure: ", SUP)))]))
+add(Sheet("V4 Who Gets the Chances", sh_ds, rows="", cols="",
+          title="V4  Who creates the chances? Treemap of all 80 clubs",
+          subtitle="Area = xG created by each club (3-letter code), colour = league. Click a club to filter the pitch, V2 and the tiles.",
+          bool_filters=[GF],
+          panes=[Pane(mark="Square", size=XG, color=X("League of Club", "usr", "nk"), lod=[X("team")], text=[X("team_code")], labels=True,
+                      opacity=0.9, label_runs=[("", X("team_code"), True, 7, "#ffffff")], label_cull=False,
+                      tooltip=[SHOTS, GOALS, GMX, XPS],
+                      tooltip_runs=tip(("#", X("team")), (" (", X("League of Club", "usr", "nk")), ")", (NL + "xG: ", XG),
+                                       (NL + "Shots: ", SHOTS), (NL + "xG per shot: ", XPS), (NL + "Goals: ", GOALS),
+                                       (NL + "Goals minus xG: ", GMX)))]))
 
 # ===========================================================================
 # D2 SKILL OR LUCK (Muhammad)
@@ -596,21 +725,109 @@ add(Sheet("V15 Market vs Chance Quality", mt, rows=XH.full, cols=MH.full,
                                        (NL + "Market P(home win): ", MH), (NL + "xG P(home win): ", XH),
                                        (NL + "xG: ", MF("home_xg", "sum", "qk")), (" - ", MF("away_xg", "sum", "qk"))))]))
 
-POS, PPDA = T("Possession", "usr", "qk"), T("Team PPDA", "usr", "qk")
-add(Sheet("V16 Style Map", tm, rows=PPDA.full, cols=POS.full,
-          title="V16  Style map: who keeps the ball, who presses?",
-          subtitle="One dot per team; y flipped so intense pressing (low PPDA) is at the top. Size = xG difference per match (larger = dominates).",
-          bool_filters=[GFT], reversed_axes=[(PPDA.full, "rows")],
-          panes=[Pane(mark="Circle", color=T("league"), size=T("Points per Match", "usr", "qk"), lod=[T("team")], text=[T("team")],
-                      labels=True, opacity=0.85,
-                      tooltip=[T("xG Diff per Match", "usr", "qk"), PPM],
-                      reflines=[{"axis": POS.full, "value": POS, "formula": "median", "scope": "per-table", "label": "median"},
-                                {"axis": PPDA.full, "value": PPDA, "formula": "median", "scope": "per-table", "label": "median"}],
-                      tooltip_runs=tip(("#", T("team")), (" (", T("league")), ")", (NL + "Possession: ", POS),
-                                       (NL + "PPDA: ", PPDA), (NL + "xG difference per match: ", T("xG Diff per Match", "usr", "qk")),
-                                       (NL + "Points per match: ", PPM)))]))
-sheets[-1].subtitle = ("One dot per team; y flipped so intense pressing (low PPDA) is at the top. Size = points per match. "
-                       "Grey lines = medians.")
+AXP, SCL = Y_("Axis Pos", "avg", "qk"), Y_("Scaled", "avg", "qk")
+STY_TIP = [Y_("Team Value", "min", "qk"), Y_("Axis Name"), Y_("Axis Unit"), Y_("Shown Value", "usr", "nk")]
+SCLS = Y_("Scaled Sel", "avg", "qk")
+PC_Y = (-0.04, 1.52)
+add(Sheet("V16 Team Style DNA", sty, rows=f"({SCL.full} + {SCLS.full})", cols=AXP.full,
+          title="V16  Style DNA: parallel coordinates of every club",
+          subtitle=("One line per club on 8 style axes, each scaled from the lowest club (bottom) to the highest (top); pressing and "
+                    "chance prevention are flipped so up = more. Black = {P:Parameter 7}. Click a line to load that club into page 5."),
+          bool_filters=[Y_("Global Filter"), Y_("PC Row")], context=True, params_used=["Parameter 7"], no_grid=True,
+          fold=[(SCLS.full, "rows")],
+          axis_ranges=[(AXP.full, "cols", 0.6, 9.25), (SCL.full, "rows", *PC_Y), (SCLS.full, "rows", *PC_Y)],
+          hide_axes=[(AXP.full, "cols"), (SCL.full, "rows"), (SCLS.full, "rows")],
+          annotations=[{"x_axis": AXP.full, "x": k + 1, "y_axis": SCL.full, "y": 1.33, "dx": 0, "dy": 0, "width": 104,
+                        "runs": [(nm, True, INK, 8), (NL + un, False, MUTED, 7)]} for k, (nm, un) in enumerate(STYLE_AXES)],
+          panes=[Pane(mark="Line"),
+                 Pane(mark="Line", pane_id=1, y_axis=SCL.full, color=Y_("league"), lod=[Y_("team")], path=Y_("Axis", "none", "ok"),
+                      opacity=0.5, mark_size=0.5, tooltip=STY_TIP + [SCL],
+                      tooltip_runs=tip(("#", Y_("team")), (" (", Y_("league")), ")", (NL + "", Y_("Axis Name")),
+                                       (": ", Y_("Shown Value", "usr", "nk")), (" (", Y_("Axis Unit")), ")",
+                                       (NL + "Position between lowest and highest club: ", SCL), NL + "Click to load this club into page 5")),
+                 Pane(mark="Line", pane_id=2, y_axis=SCLS.full, lod=[Y_("team")], path=Y_("Axis", "none", "ok"), mark_color=SEL_COLOR,
+                      mark_size=2.2, text=[Y_("End Label", "usr", "nk")], labels=True, tooltip=STY_TIP,
+                      tooltip_runs=tip(("#", Y_("team")), " (selected)", (NL + "", Y_("Axis Name")),
+                                       (": ", Y_("Shown Value", "usr", "nk")), (" (", Y_("Axis Unit")), ")"))]))
+sheets[-1].styles = ""
+
+# ===========================================================================
+# D5 TEAM ANATOMY (all)
+# ===========================================================================
+tm.add(Col("Team Season Filter", "boolean", in_csv=False, formula=f"[team] = {PT} AND {MW} AND {VN}"),
+       Col("npxG Diff per Match", "real", "measure", "quantitative", in_csv=False, fmt="*+0.00;-0.00",
+           caption="npxG difference per match", formula="(SUM([npxg_for]) - SUM([npxg_against])) / COUNT([match_id])"))
+kpi("KPI Team Points", tm, T("Points", "usr", "qk"), "Points (selected club)", filt=T("Team Season Filter"))
+kpi("KPI Team npxG Diff", tm, T("npxG Diff per Match", "usr", "qk"), "npxG difference per match", color=BLUE, filt=T("Team Season Filter"))
+kpi("KPI Team Possession", sty, Y_("Team Possession", "usr", "qk"), "Possession (share of passes)", filt=Y_("Team KPI Filter"))
+kpi("KPI Team PPDA", sty, Y_("Team PPDA", "usr", "qk"), "PPDA (lower = presses more)", color="#D55E00", filt=Y_("Team KPI Filter"))
+
+NX_, NYL, NYN = N_("X", "avg", "qk"), N_("Line Y", "avg", "qk"), N_("Node Y", "avg", "qk")
+NET_Y = (-4.5, 84.5)
+add(Sheet("V17 Passing Network", nw, rows=f"({NYL.full} + {NYN.full})", cols=NX_.full,
+          title="V17  Who passes to whom? {P:Parameter 7}'s season passing network",
+          subtitle=("Node = one of the 14 most-used players at his average touch position (attacking left to right; size = passes "
+                    "made + received). Link = the 30 busiest pairs, width = completed open-play passes. Hover a player."),
+          bool_filters=[N_("Team Filter")], cat_filters=[(N_("Kind"), ["dir"], True)], params_used=["Parameter 7"], no_grid=True,
+          fold=[(NYN.full, "rows")],
+          axis_ranges=[(NX_.full, "cols", -4, 124), (NYL.full, "rows", *NET_Y), (NYN.full, "rows", *NET_Y)],
+          hide_axes=[(NX_.full, "cols"), (NYL.full, "rows"), (NYN.full, "rows")],
+          panes=[Pane(mark="Line"),
+                 Pane(mark="Line", pane_id=1, y_axis=NYL.full, color=N_("Line Kind"), lod=[N_("Shape ID"), N_("Pair")],
+                      path=N_("Vertex", "none", "ok"), size=N_("Line Width", "usr", "qk"), opacity=0.75,
+                      tooltip=[N_("Weight", "min", "qk")],
+                      tooltip_runs=tip(("#", N_("Pair")), (NL + "Completed open-play passes between them (both ways): ", N_("Weight", "min", "qk")))),
+                 Pane(mark="Circle", pane_id=2, y_axis=NYN.full, color=N_("Position"), size=N_("Involvement", "sum", "qk"),
+                      lod=[N_("Player"), N_("Short")], text=[N_("Short")], labels=True, opacity=0.95,
+                      tooltip=[N_("Betweenness", "max", "qk"), N_("Strength", "sum", "qk")],
+                      tooltip_runs=tip(("#", N_("Player")), (" (", N_("Position")), ")",
+                                       (NL + "Passes made + received: ", N_("Involvement", "sum", "qk")),
+                                       (NL + "Passes with the other 13: ", N_("Strength", "sum", "qk")),
+                                       (NL + "Betweenness (how often he links two others): ", N_("Betweenness", "max", "qk"))))]))
+
+PC = N_("Pass Count", "usr", "qk")
+add(Sheet("V18 Pass Matrix", nw, rows=N_("Short").full, cols=N_("Receiver Short").full,
+          title="V18  The same network as a matrix: passer (row) x receiver (column)",
+          subtitle="Players ordered from goalkeeper to the most advanced by average position; darker = more passes. Directed, unlike V17.",
+          bool_filters=[N_("Team Filter")], cat_filters=[(N_("Kind"), ["dir"], False)], params_used=["Parameter 7"], no_grid=True,
+          sorts=[(N_("Short"), N_("Order P", "min", "qk"), "ASC", "rows"), (N_("Receiver Short"), N_("Order R", "min", "qk"), "ASC", "columns")],
+          hide_field_labels=True, palette_rules=[(PC, "blue_10_0", "interpolated", None, False)],
+          styles=(f'<style-rule element="header"><format attr="font-size" value="7" />'
+                  f'<format attr="text-orientation" field="{N_("Receiver Short").full}" value="-90" />'
+                  f'<format attr="height" field="{N_("Receiver Short").full}" value="62" /></style-rule>'),
+          panes=[Pane(mark="Square", color=PC, text=[PC], labels=True,
+                      tooltip=[N_("Receiver")],
+                      tooltip_runs=tip(("#", N_("Player")), (" > ", N_("Receiver")), (NL + "Completed open-play passes: ", PC)))]))
+
+RX, RY, RYS = Y_("Radar X", "avg", "qk"), Y_("Radar Y", "avg", "qk"), Y_("Radar Y Sel", "avg", "qk")
+RAD_X, RAD_Y = (-2.45, 2.45), (-1.3, 1.3)
+import math  # noqa: E402
+
+
+def _lab_x(k):
+    sn = math.sin(2 * math.pi * k / 8)
+    return round(1.13 * sn + (0.52 if sn > 0.2 else -0.52 if sn < -0.2 else 0), 3)
+
+
+add(Sheet("V19 Style Radar", sty, rows=f"({RY.full} + {RYS.full})", cols=RX.full,
+          title="V19  Style radar: {P:Parameter 7} against its league",
+          subtitle="Same 8 axes as V16, bent into a circle. Black = selected club, blue-grey = the other clubs in its league. "
+                   "Rings = lowest, middle and highest of all 80 clubs.",
+          bool_filters=[Y_("Global Filter No League"), Y_("Same League")], no_ctx=[Y_("Same League")], context=True,
+          params_used=["Parameter 7"], no_grid=True, fold=[(RYS.full, "rows")],
+          axis_ranges=[(RX.full, "cols", *RAD_X), (RY.full, "rows", *RAD_Y), (RYS.full, "rows", *RAD_Y)],
+          hide_axes=[(RX.full, "cols"), (RY.full, "rows"), (RYS.full, "rows")],
+          annotations=[{"x_axis": RX.full, "x": _lab_x(k), "y_axis": RY.full,
+                        "y": round(1.16 * math.cos(2 * math.pi * k / 8), 3), "dx": 0, "dy": 0, "width": 118,
+                        "runs": [(nm, True, INK, 8)]} for k, (nm, _u) in enumerate(STYLE_AXES)],
+          panes=[Pane(mark="Line"),
+                 Pane(mark="Line", pane_id=1, y_axis=RY.full, color=Y_("Radar Colour"), lod=[Y_("Radar Key")],
+                      path=Y_("Radar Path", "none", "ok"), opacity=0.8, mark_size=0.5,
+                      tooltip=[Y_("team")], tooltip_runs=tip(("#", Y_("Radar Key")))),
+                 Pane(mark="Polygon", pane_id=2, y_axis=RYS.full, lod=[Y_("team")], path=Y_("Axis", "none", "ok"),
+                      mark_color=SEL_COLOR, opacity=0.35, tooltip=STY_TIP + [SCL],
+                      tooltip_runs=tip(("#", Y_("team")), (NL + "Hover a corner: ", Y_("Axis Name")),
+                                       (" = ", Y_("Shown Value", "usr", "nk")), (NL + "Position among all 80 clubs: ", SCL)))]))
 
 # ===========================================================================
 # Dashboards
@@ -625,7 +842,7 @@ def header(d, title, sub, who):
 
 
 WIDTHS = {"Parameter 1": 240, "Parameter 2": 230, "Parameter 3": 230, "Parameter 4": 180, "Parameter 5": 220,
-          "Parameter 6": 280, "Parameter 7": 260, "Parameter 8": 260, "Parameter 9": 220}
+          "Parameter 6": 280, "Parameter 7": 300, "Parameter 8": 260, "Parameter 9": 220}
 
 
 def controls(d, include):
@@ -655,43 +872,47 @@ intro = (run("The question", bold=True, size=13) +
              f"{n.get('n_shots', 0):,} shots taken in {n.get('n_matches', 0):,} matches of the Premier League, La Liga, Serie A and Ligue 1, "
              "each scored for its expected-goals (xG) value, this tool asks: where do goals come from, which results were earned and "
              "which were lucky, how time, score and venue change play, and whether strength, betting markets and playing style line up "
-             "with the chances teams create.", size=11, color=INK) +
+             "with the chances teams create.", size=10, color=INK) +
          run("\n\nHow to use", bold=True, size=13) +
-         run("\n1. League, matchweek range, venue and penalties at the top of every page are shared by all four dashboards."
+         run("\n1. League, matchweek range, venue and penalties at the top of each page are shared by all five dashboards."
              "\n2. Click a cell, dot or bar to filter the rest of the page; click it again to clear. Hover any mark for details."
-             "\n3. Page 2: click a team in V6 to load its season race into V8 (parameter action), or pick it from the Team list."
-             "\n4. Click the + on a League header to drill down League > Team > Player. Click a player in V7 to search for them online.",
-             size=11, color=INK))
-d0.text(intro, 0, 130, 900, 480, pad=18)
-pages = (run("The four pages", bold=True, size=13) +
-         run("\n\n1  Where Goals Come From", bold=True, size=11) + run("\nShot map on the pitch, xG calibration, chance-type matrix, league shot profiles.", size=10, color=MUTED) +
+             "\n3. Click a team in V6 (page 2) or a line in V16 (page 4) to load it into the season race and page 5's team "
+             "anatomy (parameter action), or pick it from the Team list."
+             "\n4. Click the + on a League header to drill down League > Team > Player. Click a player in V7 to search for them online."
+             "\n5. On page 5, hover a player in the network or the matrix to highlight him in both.",
+             size=10, color=INK))
+d0.text(intro, 0, 130, 900, 520, pad=16)
+pages = (run("The five pages", bold=True, size=13) +
+         run("\n\n1  Where Goals Come From", bold=True, size=11) + run("\nShot map on the pitch, xG calibration, parallel sets of shot pathways, an xG treemap.", size=10, color=MUTED) +
          run("\n\n2  Skill or Luck?", bold=True, size=11) + run("\nPoints vs expected points, attack vs defence, finishing z-scores, the season race.", size=10, color=MUTED) +
          run("\n\n3  Time, Score and Venue", bold=True, size=11) + run("\nGoals by minute, game-state effects, a home-advantage map, the season trend.", size=10, color=MUTED) +
-         run("\n\n4  Strength, Markets and Style", bold=True, size=11) + run("\nDoes the better side win, Elo vs chance share, market vs xG, a pressing/possession style map.", size=10, color=MUTED))
-d0.text(pages, 900, 130, 700, 480, pad=18)
+         run("\n\n4  Strength, Markets and Style", bold=True, size=11) + run("\nDoes the better side win, Elo vs chance share, market vs xG, parallel coordinates of team style.", size=10, color=MUTED) +
+         run("\n\n5  Team Anatomy", bold=True, size=11) + run("\nA club's passing network on the pitch, the same network as a matrix, and its style radar.", size=10, color=MUTED))
+d0.text(pages, 900, 130, 700, 520, pad=16)
 src = (run("Data (5 public sources, joined in a documented Python pipeline)", bold=True, size=11) +
        run("\nStatsBomb Open Data via github.com/hudl/open-data (events, matches, lineups; 1,517 matches, about 5.4 million events)   |   "
            "football-data.co.uk results and closing odds 2010/11-2015/16 (Pinnacle, Bet365; used for market probabilities and our own Elo "
            "ratings)   |   OpenStreetMap Nominatim (stadium coordinates).", size=9, color=MUTED) +
        run("\nxG = StatsBomb's expected-goals value of each shot (the chance a shot of that type, from that spot, is scored). "
            "Expected points come from simulating every match from its shots' xG.", size=9, color=MUTED))
-d0.text(src, 0, 610, W, 150, pad=18)
+d0.text(src, 0, 650, W, 145, pad=12)
 d0.text(run("Team: ", bold=True, size=10) + run("   |   ".join(TEAM["members"]) + "     Group: " + TEAM["group"], size=10, color=INK),
-        0, 760, W, 100, pad=18)
+        0, 795, W, 65, pad=12)
 dashboards.append(d0)
 
 d1 = Dash("1 Where Goals Come From", W, H)
-header(d1, "1  Where do goals come from?", "Pick a league, matchweeks, venue, penalties and a pitch metric. Click a chance type in V3 to filter the pitch.",
+header(d1, "1  Where do goals come from?", "Pick a league, matchweeks, venue, penalties and a pitch metric. Hover a ribbon in V3; click a club in V4 to filter the pitch.",
        "Page owner: " + OWN["1"])
 controls(d1, ("Parameter 1", "Parameter 2", "Parameter 3", "Parameter 4", "Parameter 5", "Parameter 6"))
 for i, nme in enumerate(["KPI Shots", "KPI Goals", "KPI xG", "KPI Conversion", "KPI GmX"]):
     d1.sheet(nme, i * 320, 124, 320, 70, show_title=False)
-d1.sheet("V1 Shot Map", 0, 194, 640, 596)
-d1.legend("V1 Shot Map", PMET.full, 0, 790, 640, 40)
-d1.sheet("V3 Chance Type Matrix", 640, 194, 960, 320)
-d1.sheet("V2 xG Calibration", 640, 514, 440, 316)
-d1.sheet("V4 League Shot Profile", 1080, 514, 520, 316)
-d1.text(legend_text(LEAGUE_COLORS, "League colours: "), 0, 830, W, 30, bg="#f4f5f7", pad=2)
+d1.sheet("V1 Shot Map", 0, 194, 540, 596)
+d1.legend("V1 Shot Map", PMET.full, 0, 790, 540, 40)
+d1.sheet("V3 Shot Pathways", 540, 194, 1060, 336)
+d1.sheet("V2 xG Calibration", 540, 530, 360, 300)
+d1.sheet("V4 Who Gets the Chances", 900, 530, 700, 300)
+d1.text(legend_text(SHOT_OUT_COLORS, "V3 outcome: ") + legend_text(LEAGUE_COLORS, "     V4 league: "),
+        0, 830, W, 30, bg="#f4f5f7", pad=2)
 dashboards.append(d1)
 
 d2 = Dash("2 Skill or Luck", W, H)
@@ -726,21 +947,37 @@ dashboards.append(d3)
 
 d4 = Dash("4 Strength Markets and Style", W, H)
 header(d4, "4  Do strength, the betting market and playing style line up with chance quality?",
-       "Matches and team-seasons joined with football-data.co.uk closing odds and our own Elo ratings. Click a margin band in V13 to filter V14-V15.",
+       "Click a margin band in V13 to filter V14-V15. Click a club's line in V16 to load it into page 5.",
        "Page owners: " + OWN["4"])
-controls(d4, ("Parameter 1", "Parameter 2", "Parameter 3", "Parameter 4"))
+controls(d4, ("Parameter 1", "Parameter 2", "Parameter 3", "Parameter 4", "Parameter 7"))
 d4.sheet("V13 Does the Better Side Win", 0, 124, 800, 353)
 d4.sheet("V14 Strength vs Chance Share", 800, 124, 800, 353)
 d4.sheet("V15 Market vs Chance Quality", 0, 477, 800, 353)
-d4.sheet("V16 Style Map", 800, 477, 800, 353)
+d4.sheet("V16 Team Style DNA", 800, 477, 800, 353)
 d4.text(legend_text(OUTCOME_COLORS, "V13: ") + run("  V15: ", bold=True, size=9) + legend_text(RESULT_COLORS, "") +
-        legend_text(LEAGUE_COLORS, "  V16: "), 0, 830, W, 30, bg="#f4f5f7", pad=2)
+        legend_text({**LEAGUE_COLORS, "Selected club (thick)": SEL_COLOR}, "  V16: "), 0, 830, W, 30, bg="#f4f5f7", pad=2)
 dashboards.append(d4)
 
+d5 = Dash("5 Team Anatomy", W, H)
+header(d5, "5  Team anatomy: how does one club build its chances?",
+       "Pick a club (or click one in V6 / V16). Network and matrix are season totals; the radar and tiles follow matchweeks and venue.",
+       "Page owners: " + OWN["5"])
+controls(d5, ("Parameter 7", "Parameter 2", "Parameter 3", "Parameter 4"))
+d5.sheet("V17 Passing Network", 0, 124, 800, 636)
+d5.text(legend_text(POS_COLORS, "V17 nodes: ") + run("   Link width = passes between the pair", size=9, color=INK),
+        0, 760, 800, 70, bg="#ffffff", pad=8)
+d5.sheet("V19 Style Radar", 800, 124, 520, 350)
+for i, nme in enumerate(["KPI Team Points", "KPI Team npxG Diff", "KPI Team Possession", "KPI Team PPDA"]):
+    d5.sheet(nme, 1320, 124 + int(i * 87.5), 280, 87 if i < 3 else 88, show_title=False)
+d5.sheet("V18 Pass Matrix", 800, 474, 800, 356)
+d5.text(run("Read across: V17 and V18 are one network in two idioms (node-link vs adjacency matrix); V16 and V19 are one style "
+            "table in parallel and radial axis orientation.", size=9, color=INK), 0, 830, W, 30, bg="#f4f5f7", pad=2)
+dashboards.append(d5)
+
 acts = [
-    filter_action("ACT_D1_CELL", "Click a chance type to filter the pitch and calibration", d1.name, "V3 Chance Type Matrix",
-                  exclude="V3 Chance Type Matrix", fields=["Assist type", "Body part group"]),
-    highlight_action("ACT_D1_HL", "Hover a league to highlight it", d1.name, "V4 League Shot Profile", ["League"]),
+    filter_action("ACT_D1_TREE", "Click a box to filter the pitch, calibration and tiles to that club", d1.name, "V4 Who Gets the Chances",
+                  exclude="V4 Who Gets the Chances", fields=["Team"]),
+    highlight_action("ACT_D1_HL", "Hover a ribbon to trace its outcome", d1.name, "V3 Shot Pathways", ["Outcome"]),
     param_action("ACT_D2_TEAM", "Click a team to show its season race", d2.name, "V6 Attack vs Defence", T("team").full, "Parameter 7"),
     filter_action("ACT_D2_PLAYERS", "Click a team to filter its players", d2.name, "V6 Attack vs Defence",
                   exclude="V6 Attack vs Defence", fields=["Team"]),
@@ -751,7 +988,10 @@ acts = [
     highlight_action("ACT_D3_HL", "Hover a league to highlight it", d3.name, "V10 Game State Effect", ["League"]),
     filter_action("ACT_D4_BAND", "Click a margin band to filter the match views", d4.name, "V13 Does the Better Side Win",
                   exclude="V13 Does the Better Side Win", fields=["xG margin (absolute)"]),
-    highlight_action("ACT_D4_HL", "Hover a league to highlight it", d4.name, "V16 Style Map", ["League"]),
+    highlight_action("ACT_D4_HL", "Hover a league to highlight it", d4.name, "V16 Team Style DNA", ["League"]),
+    param_action("ACT_D4_TEAM", "Click a club to load it into page 5", d4.name, "V16 Team Style DNA", Y_("team").full, "Parameter 7"),
+    highlight_action("ACT_D5_NODE", "Hover a player to highlight him in the matrix", d5.name, "V17 Passing Network", ["Short"]),
+    highlight_action("ACT_D5_ROW", "Hover a passer to highlight him in the network", d5.name, "V18 Pass Matrix", ["Short"]),
 ]
 
 for sh in sheets:
@@ -759,9 +999,10 @@ for sh in sheets:
         if p not in sh.params_used:
             sh.params_used.append(p)
 
-xml = workbook_xml([sh_ds, tm, pt, pl, gs, mt], P, sheets, dashboards, acts, active=ACTIVE, use_map=True)
+xml = workbook_xml([sh_ds, tm, pt, pl, gs, mt, ss, sty, nw], P, sheets, dashboards, acts, active=ACTIVE, use_map=True)
 out = OUTDIR / f"{OUTNAME}.twbx"
-package(xml, out, {f: TAB / f for f in ["shots.csv", "team_matches.csv", "points_long.csv", "players.csv", "game_states.csv", "matches.csv"]},
+package(xml, out, {f: TAB / f for f in ["shots.csv", "team_matches.csv", "points_long.csv", "players.csv", "game_states.csv", "matches.csv",
+                                         "shot_sets.csv", "style_long.csv", "pass_network.csv"]},
         {"pitch_half_vertical.png": ROOT / "figures" / "pitch" / "pitch_half_vertical.png"})
 (ROOT / "build").mkdir(exist_ok=True)
 (ROOT / "build" / f"{OUTNAME}.twb").write_text(xml, encoding="utf-8")

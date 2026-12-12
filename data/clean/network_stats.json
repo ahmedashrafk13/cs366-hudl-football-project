@@ -1,0 +1,261 @@
+{
+ "sets": {
+  "shots_np": 37488,
+  "goals_np": 3569,
+  "conversion_by_delivery": {
+   "Cross": 0.144,
+   "Cut-back": 0.147,
+   "Ground pass": 0.064,
+   "Lofted pass": 0.086,
+   "No assist": 0.093,
+   "Set-piece ball": 0.078,
+   "Through ball": 0.306
+  },
+  "share_by_delivery": {
+   "Ground pass": 0.312,
+   "No assist": 0.279,
+   "Lofted pass": 0.128,
+   "Cross": 0.122,
+   "Set-piece ball": 0.11,
+   "Through ball": 0.031,
+   "Cut-back": 0.018
+  },
+  "header_share_of_crosses": 0.485,
+  "conversion_cross_header": 0.121,
+  "conversion_cross_foot": 0.167,
+  "blocked_share": 0.253,
+  "counter_conversion": 0.155,
+  "open_conversion": 0.096,
+  "setpiece_conversion": 0.074
+ },
+ "style": {
+  "axes": [
+   "Possession",
+   "Field tilt",
+   "Pressing",
+   "Line height",
+   "Pass length",
+   "Crosses",
+   "Chances made",
+   "Chances denied"
+  ],
+  "spearman_vs_points": {
+   "Possession": 0.64,
+   "Field tilt": 0.66,
+   "Pressing": -0.4,
+   "Line height": 0.58,
+   "Pass length": -0.6,
+   "Crosses": 0.23,
+   "Chances made": 0.64,
+   "Chances denied": -0.72
+  },
+  "possession_vs_pressing_rho": 0.57,
+  "pressing_vs_line_rho": 0.68,
+  "passlen_vs_possession_rho": -0.82,
+  "leicester": {
+   "Possession": 0.425,
+   "Field tilt": 0.445,
+   "Pressing": 14.713,
+   "Line height": 39.746,
+   "Pass length": 21.623,
+   "Crosses": 13.579,
+   "Chances made": 1.476,
+   "Chances denied": 1.132
+  },
+  "leicester_possession_rank": 75,
+  "teams": 80,
+  "leicester_rank": {
+   "Possession": 75,
+   "Field tilt": 61,
+   "Pressing": 17,
+   "Line height": 58,
+   "Pass length": 9,
+   "Crosses": 22,
+   "Chances made": 11,
+   "Chances denied": 39
+  },
+  "barcelona": {
+   "Possession": 0.662,
+   "Field tilt": 0.698,
+   "Pressing": 9.69,
+   "Line height": 45.461,
+   "Pass length": 17.887,
+   "Crosses": 12.0,
+   "Chances made": 2.014,
+   "Chances denied": 0.84
+  },
+  "barcelona_rank": {
+   "Possession": 2,
+   "Field tilt": 1,
+   "Pressing": 79,
+   "Line height": 1,
+   "Pass length": 77,
+   "Crosses": 51,
+   "Chances made": 1,
+   "Chances denied": 75
+  }
+ },
+ "network": {
+  "teams": 80,
+  "nodes_per_team": 14,
+  "edges_shown": 30,
+  "hub_share_median": 0.255,
+  "hub_share_max": [
+   "Sunderland",
+   0.379,
+   "Yann M'Vila"
+  ],
+  "hub_share_min": [
+   "Toulouse",
+   0.189,
+   "Marcel Tisserand"
+  ],
+  "hub_share_vs_points_rho": 0.0,
+  "density_vs_points_rho": 0.59,
+  "density_vs_possession_rho": 0.76,
+  "examples": {
+   "Leicester City": {
+    "league": "Premier League",
+    "hub": "Danny Drinkwater",
+    "hub_share": 0.325,
+    "density_1pm": 0.692,
+    "top_btw": "Danny Drinkwater",
+    "internal_passes": 8341
+   },
+   "Barcelona": {
+    "league": "La Liga",
+    "hub": "Sergio Busquets",
+    "hub_share": 0.21,
+    "density_1pm": 0.802,
+    "top_btw": "Lionel Messi",
+    "internal_passes": 16658
+   },
+   "Arsenal": {
+    "league": "Premier League",
+    "hub": "Mesut \u00d6zil",
+    "hub_share": 0.253,
+    "density_1pm": 0.747,
+    "top_btw": "Mesut \u00d6zil",
+    "internal_passes": 12901
+   },
+   "Juventus": {
+    "league": "Serie A",
+    "hub": "Leonardo Bonucci",
+    "hub_share": 0.256,
+    "density_1pm": 0.769,
+    "top_btw": "Paul Pogba",
+    "internal_passes": 10502
+   },
+   "Paris Saint-Germain": {
+    "league": "Ligue 1",
+    "hub": "Thiago Motta",
+    "hub_share": 0.263,
+    "density_1pm": 0.89,
+    "top_btw": "Thiago Motta",
+    "internal_passes": 14903
+   }
+  }
+ },
+ "treemap": {
+  "top": [
+   [
+    "Barcelona",
+    "La Liga",
+    76.5
+   ],
+   [
+    "Real Madrid",
+    "La Liga",
+    73.7
+   ],
+   [
+    "Paris Saint-Germain",
+    "Ligue 1",
+    70.7
+   ],
+   [
+    "Arsenal",
+    "Premier League",
+    63.5
+   ],
+   [
+    "AS Roma",
+    "Serie A",
+    58.8
+   ]
+  ],
+  "bottom": [
+   [
+    "Frosinone",
+    "Serie A",
+    29.1
+   ],
+   [
+    "Aston Villa",
+    "Premier League",
+    28.0
+   ],
+   [
+    "Bastia",
+    "Ligue 1",
+    25.3
+   ]
+  ],
+  "top10_share": 0.185,
+  "top20_share": 0.335,
+  "ratio_top_bottom": 3.0,
+  "league_share": {
+   "La Liga": 0.263,
+   "Ligue 1": 0.234,
+   "Premier League": 0.262,
+   "Serie A": 0.241
+  }
+ },
+ "matrix": {
+  "leicester_top_pairs": [
+   [
+    "Danny Drinkwater",
+    "Riyad Mahrez",
+    261
+   ],
+   [
+    "N'Golo Kant\u00e9",
+    "Danny Drinkwater",
+    210
+   ],
+   [
+    "Riyad Mahrez",
+    "Danny Drinkwater",
+    172
+   ]
+  ],
+  "leicester_to_vardy": [
+   [
+    "Danny Drinkwater",
+    129
+   ],
+   [
+    "Marc Albrighton",
+    121
+   ]
+  ],
+  "leicester_gk_share": 0.038,
+  "barcelona_top_pairs": [
+   [
+    "Jordi Alba",
+    "Neymar",
+    502
+   ],
+   [
+    "Jordi Alba",
+    "Andr\u00e9s Iniesta",
+    357
+   ],
+   [
+    "Dani Alves",
+    "Lionel Messi",
+    335
+   ]
+  ]
+ }
+}

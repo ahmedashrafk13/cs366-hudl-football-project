@@ -9,22 +9,23 @@
     "1": "Ahmed Ashraf",
     "2": "Muhammad Abdullah",
     "3": "Zaid Abassi",
-    "4": "Ahmed (V13, V16), Muhammad (V14), Zaid (V15)"
+    "4": "Ahmed, Muhammad, Zaid",
+    "5": "Ahmed, Muhammad, Zaid"
   },
   "contribution": [
     [
       "Ahmed Ashraf",
-      "Dashboard 1 (V1-V4); V13 better-side bars, V16 style map",
+      "Dashboard 1 (V1-V4, incl. V3 parallel sets, V4 treemap); V13 bars, V16 parallel coordinates; V17 passing network",
       "Data pipeline: download, cleaning, joins, Elo, geocoding"
     ],
     [
       "Muhammad Abdullah",
-      "Dashboard 2 (V5-V8); V14 Elo box plots",
+      "Dashboard 2 (V5-V8); V14 Elo box plots; V18 pass matrix",
       "EDA figures, Task 2 slides, demo script"
     ],
     [
       "Zaid Abassi",
-      "Dashboard 3 (V9-V12); V15 market scatter",
+      "Dashboard 3 (V9-V12); V15 market scatter; V19 style radar",
       "VGTC report write-up, final slides"
     ]
   ]

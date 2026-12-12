@@ -156,7 +156,7 @@ class DataSource:
                 f"<mapped-image caption={q(im['name'])} expression={q('Image/' + im['file'])} name={q('[' + im['name'] + ']')}>"
                 f"<mapping bottom={q(im['bottom'])} left={q(im['left'])} right={q(im['right'])} top={q(im['top'])} "
                 f"x={q('[' + im['x'] + ']')} y={q('[' + im['y'] + ']')} />"
-                "<image-options lock-aspect-ratio=\"true\" show-entire-image=\"true\" /></mapped-image>"
+                f"<image-options lock-aspect-ratio={q('false' if im.get('stretch') else 'true')} show-entire-image=\"true\" /></mapped-image>"
                 for im in self.images) + "</mapped-images>"
         if self.hier:
             s += "<drill-paths>" + "".join(
@@ -241,6 +241,7 @@ class Pane:
     reflines: list = field(default_factory=list)  # list of dict
     opacity: float | None = None
     label_pos: str | None = None
+    label_cull: bool = True               # False = show labels even when they overlap other marks
 
 
 @dataclass
@@ -278,6 +279,9 @@ class Sheet:
     kpi_color: str = "#1f2a37"
     axis_ranges: list = field(default_factory=list)        # (field full, scope, min, max) fixed axis range
     measure_filters: list = field(default_factory=list)    # (F, min, max) quantitative filter on a measure / aggregate calc
+    no_ctx: list = field(default_factory=list)             # bool filters that stay ordinary (not context) when context=True
+    header_font: float | None = None                       # font size of row/column header text
+    hide_field_labels: bool = False
 
 
 def _refs_in_formula(formula: str) -> list[str]:
@@ -374,7 +378,13 @@ def sheet_xml(sh: Sheet, all_params: dict) -> str:
 
     title = ""
     if sh.title:
-        runs = run(sh.title + ("\n" if sh.subtitle else ""), bold=True, color="#1f2a37", size=12)
+        runs = ""
+        tparts = [t for t in re.split(r"(\{P:[^}]+\})", sh.title + ("\n" if sh.subtitle else "")) if t]
+        for part in tparts:
+            if part.startswith("{P:"):
+                runs += run_field("[Parameters].[" + part[3:-1] + "]", bold=True, color="#1f2a37", size=12)
+            else:
+                runs += run(part, bold=True, color="#1f2a37", size=12)
         if sh.subtitle:
             for part in re.split(r"(\{P:[^}]+\})", sh.subtitle):
                 if part.startswith("{P:"):
@@ -399,7 +409,7 @@ def sheet_xml(sh: Sheet, all_params: dict) -> str:
 
     slices = []
     for f in sh.bool_filters:
-        ctx = ' context="true"' if (sh.top_n or sh.context) else ""
+        ctx = ' context="true"' if (sh.top_n or sh.context) and f not in sh.no_ctx else ""
         s += (f"<filter class=\"categorical\" column={q(f.full)}{ctx}>"
               f"<groupfilter function=\"member\" level={q(f.inst)} member=\"true\" user:ui-domain=\"database\" "
               f"user:ui-enumeration=\"inclusive\" user:ui-marker=\"enumerate\" /></filter>")
@@ -462,11 +472,15 @@ def sheet_xml(sh: Sheet, all_params: dict) -> str:
         st += "</style-rule>"
     if sh.hide_axes or sh.log_axes or sh.reversed_axes or sh.fold or sh.axis_ranges:
         st += "<style-rule element=\"axis\">"
+        rng = {fld: (mn, mx) for fld, _sc, mn, mx in sh.axis_ranges}
+        folded = {fld for fld, _sc in sh.fold}
         for fld, scope, mn, mx in sh.axis_ranges:
-            st += (f"<encoding attr=\"space\" class=\"0\" field={q(fld)} field-type=\"quantitative\" max={q(mx)} min={q(mn)} "
-                   f"range-type=\"fixed\" scope={q(scope)} type=\"space\" />")
+            if fld not in folded:
+                st += (f"<encoding attr=\"space\" class=\"0\" field={q(fld)} field-type=\"quantitative\" max={q(mx)} min={q(mn)} "
+                       f"range-type=\"fixed\" scope={q(scope)} type=\"space\" />")
         for fld, scope in sh.fold:
-            st += (f"<encoding attr=\"space\" class=\"0\" field={q(fld)} field-type=\"quantitative\" fold=\"true\" "
+            r = (f" max={q(rng[fld][1])} min={q(rng[fld][0])} range-type=\"fixed\"" if fld in rng else "")
+            st += (f"<encoding attr=\"space\" class=\"0\" field={q(fld)} field-type=\"quantitative\" fold=\"true\"{r} "
                    f"scope={q(scope)} synchronized=\"true\" type=\"space\" />")
         for fld, scope in sh.reversed_axes:
             st += (f"<encoding attr=\"space\" class=\"0\" field={q(fld)} field-type=\"quantitative\" "
@@ -484,9 +498,15 @@ def sheet_xml(sh: Sheet, all_params: dict) -> str:
             for f, sc in sh.hide_headers) + "</style-rule>"
         st += ("<style-rule element=\"worksheet\"><format attr=\"display-field-labels\" scope=\"rows\" value=\"false\" />"
                "<format attr=\"display-field-labels\" scope=\"cols\" value=\"false\" /></style-rule>")
-    if sh.header_widths:
+    if sh.header_widths or sh.header_font:
         st += "<style-rule element=\"header\">" + "".join(
-            f"<format attr=\"width\" field={q(f)} value={q(w)} />" for f, w in sh.header_widths) + "</style-rule>"
+            f"<format attr=\"width\" field={q(f)} value={q(w)} />" for f, w in sh.header_widths)
+        if sh.header_font:
+            st += f"<format attr=\"font-size\" value={q(sh.header_font)} />"
+        st += "</style-rule>"
+    if sh.hide_field_labels and not sh.hide_headers:
+        st += ("<style-rule element=\"worksheet\"><format attr=\"display-field-labels\" scope=\"rows\" value=\"false\" />"
+               "<format attr=\"display-field-labels\" scope=\"cols\" value=\"false\" /></style-rule>")
     if sh.no_grid:
         st += ("<style-rule element=\"gridline\"><format attr=\"line-visibility\" value=\"off\" /></style-rule>"
                "<style-rule element=\"zeroline\"><format attr=\"line-visibility\" value=\"off\" /></style-rule>")
@@ -551,7 +571,10 @@ def sheet_xml(sh: Sheet, all_params: dict) -> str:
             s += f"<customized-label><formatted-text>{body}</formatted-text></customized-label>"
         ms = ""
         if p.labels:
-            ms += "<format attr=\"mark-labels-show\" value=\"true\" /><format attr=\"mark-labels-cull\" value=\"true\" />"
+            ms += ("<format attr=\"mark-labels-show\" value=\"true\" /><format attr=\"mark-labels-cull\" value="
+                   + ("\"true\"" if p.label_cull else "\"false\"") + " />")
+        if p.labels and p.label_pos == "center":
+            ms += "<format attr=\"text-align\" value=\"center\" /><format attr=\"vertical-align\" value=\"center\" />"
         if p.mark_color:
             ms += f"<format attr=\"mark-color\" value={q(p.mark_color)} />"
         if p.mark_size is not None:

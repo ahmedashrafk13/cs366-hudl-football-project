@@ -2,13 +2,14 @@
 
 Chance quality, luck and style in Europe's top four football leagues, 2015/16. Built from the StatsBomb open data published at
 [github.com/hudl/open-data](https://github.com/hudl/open-data), joined with football-data.co.uk closing odds, our own Elo ratings and
-OpenStreetMap stadium coordinates. Four linked Tableau dashboards contain 16 visualizations.
+OpenStreetMap stadium coordinates. Five linked Tableau dashboards contain 19 visualizations, including parallel sets of every shot,
+an xG treemap, parallel coordinates and a radar of team style, and each club's passing network as a node-link diagram on the pitch and as a matrix.
 
 ## Deliverables (`deliverables/`)
 | File | Task |
 |---|---|
 | `Task2_Dataset_EDA_BeyondTheScoreline.pptx` | Task 2: dataset, abstraction, complexity, pre-processing, EDA, task abstraction (due 13 Dec) |
-| `Beyond_the_Scoreline.twbx` | Task 3: packaged Tableau workbook (Start Here + 4 dashboards, data and pitch image included) |
+| `Beyond_the_Scoreline.twbx` | Task 3: packaged Tableau workbook (Start Here + 5 dashboards, data and pitch image included) |
 | `Final_Presentation_BeyondTheScoreline.pptx` | Task 3: 10-minute presentation (speaker notes with timings and demo clicks) |
 | `Project_Report_BeyondTheScoreline_LaTeX_Overleaf.zip` | Report in the official IEEE VGTC template: upload to Overleaf, compile `beyond_the_scoreline_report.tex` (pdfLaTeX + BibTeX) |
 | `Project_Report_BeyondTheScoreline.docx` | Same report as a two-column Word version |
@@ -22,6 +23,7 @@ Set the group name (and check members) in `team.json`, then rebuild with steps 3
 python pipeline/00_download.py          # 3,034 event/lineup JSON files from hudl/open-data (about 15-50 min)
 python pipeline/01b_geocode_stadiums.py # stadium coordinates (cached in data/raw/nominatim_cache.json)
 python pipeline/01_build_dataset.py     # raw -> data/clean (about 1 min); every count in data/clean/cleaning_log.json
+python pipeline/01c_expert_tables.py    # parallel-set ribbons, style axes, passing networks (about 2 min) -> network_stats.json
 python pipeline/02_eda.py               # EDA figures + data/clean/eda_stats.json
 python pipeline/02b_insight_stats.py    # numbers behind every dashboard insight -> insight_stats.json
 python pipeline/03_build_workbook.py    # Tableau workbook
@@ -37,6 +39,9 @@ The raw downloads (`data/raw/`, about 440 MB: StatsBomb event JSON and football-
 - Set pieces = direct set-piece shots or shots from a set-piece delivery (StatsBomb's possession-level `play_pattern` would label ~40% of xG as set-piece xG).
 - Game-state rates are per 90 minutes spent in that state; PPDA is always computed from summed counts.
 - League palette is Okabe-Ito based; `tools/cvd_check.py` gives a minimum CIELAB distance of 17 under deuteranopia, protanopia and tritanopia.
+- Expert views (Lectures 15-22): Tableau has no parallel-set, network or radar marks, so `01c_expert_tables.py` pre-computes their geometry
+  (ribbon polygons for 30 League x Venue x Penalties settings, pitch lines, node positions, radar rings) and the workbook draws it with
+  polygon and line marks. Passing networks use completed open-play passes among each club's 14 most-used players (season totals).
 - The workbook is generated as XML by `pipeline/twb_builder.py` (background image for the pitch, parameter action, fixed axes);
   `reference/twb_2026.2.0.xsd` is Tableau's published schema used to get those elements right.
 
