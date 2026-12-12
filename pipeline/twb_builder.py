@@ -242,6 +242,7 @@ class Pane:
     opacity: float | None = None
     label_pos: str | None = None
     label_cull: bool = True               # False = show labels even when they overlap other marks
+    raw_style: str = ""                   # extra pane-level <style-rule> xml (e.g. box-plot fills)
 
 
 @dataclass
@@ -259,6 +260,8 @@ class Sheet:
     params_used: list = field(default_factory=list)
     extra_fields: list = field(default_factory=list)      # additional F to declare
     styles: str = ""                                      # raw <style-rule> xml (worksheet level)
+    axis_titles: list = field(default_factory=list)       # (field, scope, title)  title "" hides the axis title
+    annotation_fill: str | None = None                    # background of point annotations (None = Tableau default)
     palette_rules: list = field(default_factory=list)     # (F, palette name, 'interpolated'|'palette', mapping, reversed)
     show_title: bool = True
     map_view: bool = False
@@ -470,7 +473,7 @@ def sheet_xml(sh: Sheet, all_params: dict) -> str:
                 extra = (' reverse="true"' if rev else "") + (f' center={q(center)}' if center is not None else "")
                 st += f"<encoding attr=\"color\" field={q(f.full)} palette={q(pal)}{extra} type=\"interpolated\" />"
         st += "</style-rule>"
-    if sh.hide_axes or sh.log_axes or sh.reversed_axes or sh.fold or sh.axis_ranges:
+    if sh.hide_axes or sh.log_axes or sh.reversed_axes or sh.fold or sh.axis_ranges or sh.axis_titles:
         st += "<style-rule element=\"axis\">"
         rng = {fld: (mn, mx) for fld, _sc, mn, mx in sh.axis_ranges}
         folded = {fld for fld, _sc in sh.fold}
@@ -490,7 +493,12 @@ def sheet_xml(sh: Sheet, all_params: dict) -> str:
                    f"scale=\"log\" scope={q(scope)} type=\"space\" />")
         for a, scope in sh.hide_axes:
             st += f"<format attr=\"display\" class=\"0\" field={q(a)} scope={q(scope)} value=\"false\" />"
+        for a, scope, t in sh.axis_titles:
+            st += f"<format attr=\"title\" class=\"0\" field={q(a)} scope={q(scope)} value={q(t)} />"
         st += "</style-rule>"
+    if sh.annotation_fill:
+        st += (f"<style-rule element=\"annotation\"><format attr=\"fill-color\" value={q(sh.annotation_fill)} />"
+               "<format attr=\"line-visibility\" value=\"off\" /></style-rule>")
     if sh.hide_headers:
         st += "<style-rule element=\"header\">" + "".join(
             f"<format attr=\"display\" field={q(f)} scope={q(sc)} value=\"false\" />"
@@ -575,14 +583,16 @@ def sheet_xml(sh: Sheet, all_params: dict) -> str:
                    + ("\"true\"" if p.label_cull else "\"false\"") + " />")
         if p.labels and p.label_pos == "center":
             ms += "<format attr=\"text-align\" value=\"center\" /><format attr=\"vertical-align\" value=\"center\" />"
+        elif p.labels and p.label_pos in ("left", "right"):
+            ms += f"<format attr=\"text-align\" value={q(p.label_pos)} /><format attr=\"vertical-align\" value=\"center\" />"
         if p.mark_color:
             ms += f"<format attr=\"mark-color\" value={q(p.mark_color)} />"
         if p.mark_size is not None:
             ms += f"<format attr=\"size\" value={q(p.mark_size)} />"
         if p.opacity is not None:
             ms += f"<format attr=\"mark-transparency\" value={q(int(p.opacity * 255))} />"
-        if ms:
-            s += f"<style><style-rule element=\"mark\">{ms}</style-rule></style>"
+        if ms or p.raw_style:
+            s += "<style>" + (f"<style-rule element=\"mark\">{ms}</style-rule>" if ms else "") + p.raw_style + "</style>"
         s += "</pane>"
     cols = f"[{ds.name}].[:Measure Names]" if sh.kpi else sh.cols
     s += f"</panes><rows>{escape(sh.rows)}</rows><cols>{escape(cols)}</cols>"
@@ -741,6 +751,9 @@ def window_xml(sheet_names, dashboards, active):
     return s + "</windows>"
 
 
+CUSTOM_PALETTES: dict = {}   # name -> (type, [colours]); written into <preferences> so encodings can use them by name
+
+
 def workbook_xml(datasources, params, sheets, dashboards, actions, active, use_map=False):
     pd_xml = "".join(p.xml() for p in params.values())
     s = ("<?xml version='1.0' encoding='utf-8' ?>\n"
@@ -748,7 +761,10 @@ def workbook_xml(datasources, params, sheets, dashboards, actions, active, use_m
          "source-platform=\"win\" version=\"18.1\"><document-format-change-manifest><AnimationOnByDefault /><IntuitiveSorting />"
          "<IntuitiveSorting_SP2 /><MarkAnimation /><ObjectModelEncapsulateLegacy /><ParameterAction /><ParameterActionClearSelection /><ObjectModelTableType /><SchemaViewerObjectModel />"
          "<SetMembershipControl /></document-format-change-manifest><preferences><preference name=\"ui.encoding.shelf.height\" value=\"24\" />"
-         "<preference name=\"ui.shelf.height\" value=\"26\" /></preferences>")
+         "<preference name=\"ui.shelf.height\" value=\"26\" />"
+         + "".join(f"<color-palette custom=\"true\" name={q(n)} type={q(t)}>" + "".join(f"<color>{c}</color>" for c in cs)
+                   + "</color-palette>" for n, (t, cs) in CUSTOM_PALETTES.items())
+         + "</preferences>")
     s += "<datasources>"
     if params:
         s += f"<datasource hasconnection=\"false\" inline=\"true\" name=\"Parameters\" version=\"18.1\"><aliases enabled=\"yes\" />{pd_xml}</datasource>"

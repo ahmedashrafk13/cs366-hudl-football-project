@@ -341,8 +341,8 @@ f.bullets(s, [
     ("Idiom follows the data type.", "Lines only for ordered keys; parallel sets for categorical flows (V3); a treemap for part-to-whole (V4); "
                                       "parallel coordinates and a radar for 8 style attributes (V16, V19); node-link on the pitch plus an "
                                       "adjacency matrix for the passing network (V17, V18)."),
-    ("Colour.", "League = Okabe-Ito categorical palette checked for colour-blindness (min CIELAB distance 17 under three simulations); "
-                "sequential orange/blue for magnitudes; diverging orange-blue centred at 0 for home advantage."),
+    ("Colour.", "One meaning per colour: navy = actual, teal = xG expected, blue/red = better/worse, gold = neutral. League hues kept "
+                "clear of blue and red (min CIELAB distance 23.8 under three colour-blind simulations); heat scale on the pitch, green for pass counts."),
     ("Interaction.", "4 shared parameters on every page, 12 dashboard actions (filter, highlight, parameter, URL), tooltips on every mark, drill-down hierarchy."),
 ], size=15)
 f.note(s, "8:40-9:10. Mention expressiveness and effectiveness principles from the course.")

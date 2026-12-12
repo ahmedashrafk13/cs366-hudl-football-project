@@ -27,7 +27,7 @@ def winshot(path, maximise=False):
 
 def origin(img):
     a = np.asarray(img.convert("RGB")).astype(int)[:400, 200:]
-    ink = (abs(a[:, :, 0] - 0x1f) < 6) & (abs(a[:, :, 1] - 0x2a) < 6) & (abs(a[:, :, 2] - 0x37) < 6)
+    ink = (abs(a[:, :, 0] - 0x14) < 6) & (abs(a[:, :, 1] - 0x34) < 6) & (abs(a[:, :, 2] - 0x2b) < 6)  # header green
     rows = np.where(ink.sum(axis=1) > 400)[0]          # a full-width dark header row
     if len(rows) == 0:
         return None

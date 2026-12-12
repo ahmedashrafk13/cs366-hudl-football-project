@@ -38,7 +38,8 @@ The raw downloads (`data/raw/`, about 440 MB: StatsBomb event JSON and football-
 - Every score was rebuilt from the event stream (0 mismatches with official results); club names across sources mapped from agreeing results.
 - Set pieces = direct set-piece shots or shots from a set-piece delivery (StatsBomb's possession-level `play_pattern` would label ~40% of xG as set-piece xG).
 - Game-state rates are per 90 minutes spent in that state; PPDA is always computed from summed counts.
-- League palette is Okabe-Ito based; `tools/cvd_check.py` gives a minimum CIELAB distance of 17 under deuteranopia, protanopia and tritanopia.
+- Colour system: navy = actual, teal = xG expected, blue/red = better/worse (won/lost, home/away), gold = neutral; league hues purple/ochre/green/magenta,
+  minimum CIELAB distance 23.8 under deuteranopia, protanopia and tritanopia (`tools/cvd_check.py`); pitch green page headers.
 - Expert views (Lectures 15-22): Tableau has no parallel-set, network or radar marks, so `01c_expert_tables.py` pre-computes their geometry
   (ribbon polygons for 30 League x Venue x Penalties settings, pitch lines, node positions, radar rings) and the workbook draws it with
   polygon and line marks. Passing networks use completed open-play passes among each club's 14 most-used players (season totals).

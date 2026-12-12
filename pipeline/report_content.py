@@ -235,8 +235,11 @@ h1("Visualization Design and Insights")
 p("The Tableau workbook (Fig. 1) opens on a guide page and contains five dashboards of three or four views each, laid out as a 2 x 2 grid (or a "
   "large view plus two or three) to stay within four plus or minus one chunks per page, read top-to-bottom and left-to-right. Four parameters are "
   "shared by every page (league, first and last matchweek, venue, include/exclude penalties), implemented as calculated boolean filters so that "
-  "one control drives all nine data sources [stolte2002]. KPI tiles above each dashboard summarise the current selection. The league colours are a subset of the "
-  "Okabe-Ito palette [okabe2008]; simulated deuteranopia, protanopia and tritanopia [machado2009] keep every pair at least 17 CIELAB units apart. "
+  "one control drives all nine data sources [stolte2002]. KPI tiles above each dashboard summarise the current selection. Each colour has one meaning on every page: dark "
+  "navy = what actually happened (goals, points), teal = what the xG model expected, blue versus red = better versus worse for the side in "
+  "question (won/lost, home/away, clinical/wasteful), gold = neutral (draw, inside the luck band). The four league hues (purple, ochre, green, "
+  "magenta) were chosen by search to stay clear of that blue and red; simulated deuteranopia, protanopia and tritanopia [machado2009] keep every "
+  "pair at least 23.8 CIELAB units apart, safer than the Okabe-Ito subset [okabe2008] we started from (17). "
   "In every view the most important attribute is mapped to position on a common scale, the most accurate channel [cleveland1984].")
 p("The idiom follows the data type rather than habit. Multivariate categorical flows (delivery, phase, body part, outcome of each shot) get "
   "parallel sets; a part-to-whole question over 80 clubs gets a treemap; eight quantitative style attributes per club get parallel coordinates "
@@ -252,7 +255,7 @@ vis("V1", "Where do shots become goals?", 1,
     "switchable by a parameter to shot count, xG per shot or goals minus xG per 100 shots. Cells with fewer than 10 shots are filtered out.",
     "{Locate, distribution} and {discover, features}: where on the pitch shots are taken and where they are scored (O1).",
     "Square marks positioned on the real pitch geometry (a drawn pitch is mapped as a Tableau background image to the StatsBomb coordinates), "
-    "colour = sequential orange luminance. Interaction: filtered by clicking a club in V4, tooltips show shots, goals, conversion, xG per shot and goals - xG.",
+    "colour = a sequential cream-to-dark-red heat scale. Interaction: filtered by clicking a club in V4, tooltips show shots, goals, conversion, xG per shot and goals - xG.",
     f"Goals are a close-range phenomenon: shots from the six-yard box convert {pct(Z['Six-yard box']['conv'])}, central-box shots "
     f"{pct(Z['Central box']['conv'])}, but edge-of-box and outside shots only {pct(Z['Edge / outside box']['conv'], 1)}. "
     f"{pct(X['V1_share_shots_outside_box'])} of non-penalty shots come from outside the box and produce only {pct(X['V1_share_goals_outside_box'])} of "
@@ -261,7 +264,7 @@ vis("V1", "Where do shots become goals?", 1,
 vis("V2", "Can we trust xG?", 1,
     "Items: shots grouped into 11 xG bands (ordinal). Attributes: mean predicted xG and observed goal rate (quantitative, 0-1), shot count.",
     "{Compare, similarity} between prediction and outcome: a calibration check that justifies using xG as the yardstick for every later view.",
-    "Point marks: x = mean predicted xG, y = actual goal rate, size = shots; a dual axis draws the perfect-calibration diagonal as a grey line "
+    "Point marks: x = mean predicted xG, y = actual goal rate, size = shots; a dual axis draws the perfect-calibration diagonal as a teal line "
     "(both axes fixed to 0-1 so the diagonal is at 45 degrees).",
     f"The dots lie on the diagonal; the largest gap in any band is {X['V2_max_abs_gap'] * 100:.1f} percentage points. Over the season, non-penalty "
     f"shots produced {n(X['V2_total_goals_np'])} goals from {X['V2_total_xg_np']:.0f} xG. xG is therefore a fair, unbiased baseline at the "
@@ -272,7 +275,7 @@ vis("V3", "How does a chance become a goal? Parallel sets", 1,
     "penalty), body part (3) and outcome (goal, saved, blocked, off target). Value: shot count for every combination of adjacent levels.",
     "{Discover, dependencies} between categorical attributes and {trace, paths} from how a chance is created to how it ends (O1).",
     "Parallel sets: one vertical axis per attribute, each split into bars whose height is proportional to the shots in that category; ribbons join "
-    "adjacent axes with width = shots and are coloured by outcome, so red goal ribbons can be followed back to the delivery that produced them. "
+    "adjacent axes with width = shots and are coloured by outcome, so the red goal ribbons can be followed back to the delivery that produced them. "
     "Categories are ordered by domain meaning (from the most to the least direct delivery) rather than by size. The geometry is pre-computed for "
     "every League x Venue x Penalties setting (30 settings) and drawn as Tableau polygons; hovering a ribbon highlights every ribbon with the same outcome.",
     f"Of {n(SETS['shots_np'])} non-penalty shots, only {pct(SETS['goals_np'] / SETS['shots_np'], 1)} are goals and a quarter "
@@ -288,7 +291,7 @@ TOP = TRM["top"]
 vis("V4", "Who creates the chances? Treemap", 1,
     "Items: the 80 clubs, each with one quantitative value (season xG, the sum over its shots) and one categorical attribute (league).",
     "{Summarize, distribution} and {compare} each club's part of the whole: how concentrated is chance creation (O1).",
-    "Treemap: area = xG, colour hue = league (the same Okabe-Ito league colours as every other page), label = a broadcast-style 3-letter club code. "
+    "Treemap: area = xG, colour hue = league (the same league colours as every other page), label = a broadcast-style 3-letter club code. "
     "A first version nested clubs inside their leagues, but in a 700-pixel zone the squarified layout gave the largest clubs thin slivers that "
     "Tableau cannot label, so we kept a single level and let colour carry the league. Clicking a club filters the pitch, V2 and the KPI tiles to it.",
     f"{TOP[0][0]} ({TOP[0][2]:.0f} non-penalty xG), {TOP[1][0]} ({TOP[1][2]:.0f}) and {TOP[2][0]} ({TOP[2][2]:.0f}) are the largest blocks; the "
@@ -301,7 +304,7 @@ vis("V4", "Who creates the chances? Treemap", 1,
 vis("V5", "Whose league table lies the most?", 2,
     "Key: team (categorical). Values: actual points and expected points (quantitative, sequential) and their gap (diverging). Top N parameter.",
     "{Identify, outliers} and {compare} each club's result with the result its chances deserved (O2).",
-    "Dumbbell chart: two point marks per team on one position axis joined by a line, colour = actual (dark) vs expected (orange), label = signed gap. "
+    "Dumbbell chart: two point marks per team on one position axis joined by a line, colour = actual (dark navy) vs expected (teal), label = signed gap. "
     "Teams are the Top N (parameter) by absolute gap, sorted by the gap.",
     f"Leicester City won the title with {LEI['points']:.0f} points from {LEI['xpts']:.1f} expected ({LEI['gap']:+.1f}), only the 4th-best expected total in "
     f"England. Atletico and Real Madrid also over-performed by about 15 points. Toulouse is the mirror image: {TOU['points']:.0f} points from "
@@ -341,7 +344,7 @@ vis("V8", "The season race", 2,
 vis("V9", "When are goals scored?", 3,
     "Key: 5-minute window (ordinal, 20 levels including the two stoppage-time bins) x league. Values: goals and xG (quantitative).",
     "{Discover, trend} of scoring through the match and {compare} actual with expected goals per window (O3).",
-    "Small multiples: one row per league with a shared x axis, two line marks per row (goals dark, xG orange).",
+    "Small multiples: one row per league with a shared x axis, two line marks per row (goals dark navy, xG teal).",
     f"Scoring rises after half-time and peaks in the 80-84 window; {pct(X['V9_share_goals_last_15_incl_stoppage'])} of non-penalty goals arrive in "
     f"the last 15 minutes plus stoppage time against {pct(X['V9_share_goals_first_15'])} in the first 15. Goals track xG within about 15 per "
     f"window, except minutes 80-84, which produced {X['V9_bins']['80-84']['goals']} goals from {X['V9_bins']['80-84']['xg']:.0f} xG: late in the "
@@ -361,7 +364,7 @@ vis("V11", "Where is home advantage strongest?", 3,
     "Items: clubs located at their home stadium (geographic, latitude/longitude from OpenStreetMap). Value: home minus away points per match "
     "(quantitative, diverging around 0).",
     "{Locate, extremes} of home advantage and {compare} leagues (O3).",
-    "Symbol map: circle marks at stadium coordinates, colour = diverging orange-blue map centred at 0 (blue = better at home). Clicking a club "
+    "Symbol map: circle marks at stadium coordinates, colour = diverging red-blue map centred at 0 (blue = better at home). Clicking a club "
     "filters the rest of the page to its matches.",
     f"Home advantage is near universal (home {S['home_points_per_match']:.2f} vs away {S['away_points_per_match']:.2f} points per match) and largest "
     f"in La Liga (+{HA['La Liga']:.2f}) and smallest in the Premier League (+{HA['Premier League']:.2f}) [pollard1986]. Sevilla earned "
@@ -381,7 +384,7 @@ vis("V12", "Does scoring change as the season goes on?", 3,
 vis("V13", "Does the side that creates more win?", 4,
     "Key: xG margin band (ordinal, 5 levels). Value: share of matches the xG winner won, drew or lost (part-to-whole, categorical colour).",
     "{Identify, correlation} between chance dominance and result (O4).",
-    "100% stacked horizontal bars, colour = verdict (blue won, grey draw, orange lost), labels = shares. Clicking a band filters V14 and V15.",
+    "100% stacked horizontal bars, colour = verdict (blue won, gold draw, red lost), labels = shares. Clicking a band filters V14 and V15.",
     f"The side with more xG wins only {pct(S['xg_better_side_wins'])} of all matches. When the margin is under 0.5 xG it wins {pct(V13['0-0.5']['won'])} "
     f"and loses {pct(V13['0-0.5']['lost'])}, close to a coin toss; with a margin of 2 xG or more it wins {pct(V13['2-99']['won'])} and loses only "
     f"{pct(V13['2-99']['lost'])}.",
@@ -389,7 +392,7 @@ vis("V13", "Does the side that creates more win?", 4,
 vis("V14", "Does pre-match strength decide who creates the chances?", 4,
     "Key: pre-match Elo gap band (ordinal, -400 to +400). Value: home share of the match's xG (quantitative 0-1), one item per match.",
     "{Identify, correlation} between strength and chance share and {summarize, distribution} within each band (O4).",
-    "Box plots over jittered point marks (one per match), y fixed to 0-1. Box plots show median, quartiles and spread so overlap between bands is visible.",
+    "Box-and-dot plot: one point per match over an orange interquartile box and a median line per band (drawn as a Gantt bar on a synchronised axis), y fixed to 0-1, so both the spread and the overlap between bands stay visible.",
     f"Median home xG share rises from {pct(X['V14_bands']['-400']['median'])} when the home side is 400 Elo points weaker to "
     f"{pct(X['V14_bands']['400']['median'])} when it is 400 points stronger (r = {X['V14_corr']:.2f}), but the boxes overlap widely: strength sets the "
     "expectation, not the match.",
@@ -398,10 +401,10 @@ vis("V15", "Did the betting market see it coming?", 4,
     "Items: matches. Values: pre-match market probability of a home win (Pinnacle closing odds, margin removed) and post-match probability implied "
     "by the shots (quantitative 0-1); result (categorical).",
     "{Identify, correlation} between expectation before and evidence after the match (O4).",
-    "Scatter plot on two 0-1 position axes with average reference lines; colour = result (blue home win, grey draw, orange away win).",
+    "Scatter plot on two 0-1 position axes with average reference lines; colour = result (blue home win, gold draw, red away win).",
     f"The two agree only moderately (r = {X['V15_corr']:.2f}). Heavy home favourites (market 70%+, "
     f"n = {X['V15_heavy_home_fav']['n']}) won {pct(X['V15_heavy_home_fav']['home_win'])}, above the {pct(X['V15_heavy_home_fav']['mean_market'])} the "
-    "market implied. Orange dots in the top-right corner are true upsets in which the favourite also out-created its opponent.",
+    "market implied. Red dots in the top-right corner are true upsets in which the favourite also out-created its opponent.",
     "Scatter plot of market vs xG win probability coloured by result.")
 vis("V16", "Style DNA: parallel coordinates of every club", 4,
     "Items: the 80 clubs. Eight quantitative attributes per club (possession, field tilt, pressing as PPDA, height of defensive actions, average "
@@ -410,14 +413,14 @@ vis("V16", "Style DNA: parallel coordinates of every club", 4,
     "{Discover, correlation} between style attributes and {identify, clusters and outliers} of style across eight dimensions at once (O4).",
     "Parallel coordinates: one vertical axis per attribute, each min-max scaled from the lowest club (bottom) to the highest (top), with pressing and "
     "xG against flipped so that up always means more pressing and better defence; one line per club coloured by league. The selected club is "
-    "drawn as a thick black line on a second, synchronised axis so it is never hidden. Axis order puts related attributes next to each other, "
+    "drawn as a thick dark navy line on a second, synchronised axis so it is never hidden. Axis order puts related attributes next to each other, "
     "because only adjacent axes can be compared. Clicking a line loads that club into page 5 (parameter action).",
     f"Lines run parallel between possession, field tilt and chances made (rank correlations with points {STY['spearman_vs_points']['Possession']:.2f}, "
     f"{STY['spearman_vs_points']['Field tilt']:.2f} and {STY['spearman_vs_points']['Chances made']:.2f}), and cross between possession and pass length "
     f"(rho = {STY['passlen_vs_possession_rho']:.2f}): teams that keep the ball pass short. Pressing goes with a high line (rho = "
-    f"{STY['pressing_vs_line_rho']:.2f}). Leicester's black line is the outlier: {ordn(STY['leicester_rank']['Possession'])} of 80 in possession but "
+    f"{STY['pressing_vs_line_rho']:.2f}). Leicester's dark line is the outlier: {ordn(STY['leicester_rank']['Possession'])} of 80 in possession but "
     f"{ordn(STY['leicester_rank']['Pass length'])} in pass length and {ordn(STY['leicester_rank']['Chances made'])} in chances made, a direct counter-attacking champion.",
-    "Parallel coordinates with eight style axes and one line per club; Leicester City in black.")
+    "Parallel coordinates with eight style axes and one line per club; Leicester City in dark navy.")
 
 # ---- Dashboard 5
 LEI_N = NET["examples"]["Leicester City"]
@@ -455,11 +458,11 @@ vis("V19", "Style radar: one club against its league", 5,
     "The eight style attributes of V16 for the selected club and the other clubs of its league, each scaled between the lowest and highest of all 80 clubs.",
     "{Summarize} one club's style and {compare} it with its league (O5).",
     "Radar (star) plot: the same axes as V16 in radial instead of parallel orientation, rings at the lowest, middle and highest club. The "
-    "selected club is a filled black polygon, the other clubs of its league thin blue-grey outlines. Radial layouts make a single profile easy to "
+    "selected club is a filled deep-blue polygon, the other clubs of its league thin light-blue outlines. Radial layouts make a single profile easy to "
     "recognise as a shape but are worse than parallel axes for reading values, so V16 stays the view for comparison and V19 the view for one club.",
     f"Leicester's polygon is a lopsided shape: long on pass length and chances made, short on possession and pressing; Barcelona's is the "
     f"opposite, the largest shape in La Liga: {ordn(STY['barcelona_rank']['Possession'])} of 80 in possession, {ordn(STY['barcelona_rank']['Field tilt'])} in field tilt and {ordn(STY['barcelona_rank']['Chances made'])} in chances made.",
-    "Radar plot with eight axes, Leicester City's polygon in black over the outlines of the other Premier League clubs.")
+    "Radar plot with eight axes, Leicester City's polygon in deep blue over the outlines of the other Premier League clubs.")
 
 # ---------------------------------------------------------------- 3 Discussion
 h1("Discussion and Future Work")
