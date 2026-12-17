@@ -3,8 +3,8 @@ Builds the Tableau workbook "Beyond_the_Scoreline.twbx" from the cleaned tables.
 
   Kick-off                          purpose, team sheet of the five tabs, how to use, data sources, team
   Chances           (Ahmed)         C1-C4  shots
-  Luck              (Muhammad)      L1-L4  team matches, players
-  Match Situation   (Zaid)          S1-S4  shots, game states, team matches
+  Luck              (Luqman)      L1-L4  team matches, players
+  Match Situation   (Iqrar)          S1-S4  shots, game states, team matches
   Markets & Style   (all)           M1-M4  matches, team style
   Club Lab          (all)           A1-A3  passing network, pass matrix, style radar
 
@@ -580,7 +580,7 @@ add(Sheet("C4 Who Gets the Chances", sh_ds, rows="", cols="",
                                        (NL + "Goals minus xG: ", GMX)))]))
 
 # ===========================================================================
-# D2 SKILL OR LUCK (Muhammad)
+# D2 SKILL OR LUCK (Luqman)
 # ===========================================================================
 GFT = T("Global Filter")
 kpi("KPI Points", tm, T("Points", "usr", "qk"), "Points won", filt=GFT)
@@ -656,7 +656,7 @@ add(Sheet("L4 Season Race", tm, rows=f"[{tm.name}].[Multiple Values]", cols=T("m
                                        (NL + "Points so far: ", CP), (NL + "Expected points so far: ", CX)))]))
 
 # ===========================================================================
-# D3 TIME, SCORE AND VENUE (Zaid)
+# D3 TIME, SCORE AND VENUE (Iqrar)
 # ===========================================================================
 GFG = G("Global Filter")
 kpi("KPI Level Share", gs, G("Level Share", "usr", "qk"), "Share of time at level score", filt=GFG)

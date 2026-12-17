@@ -2,9 +2,9 @@
 \onlineid{0}
 \vgtccategory{Exploratory Data Analysis}
 \title{Beyond the Scoreline, Assignment 2: Exploratory Data Analysis of Europe's Top Four Football Leagues, 2015/16}
-\author{Ahmed Ashraf, Muhammad Abdullah, and Zaid Abassi}
+\author{Ahmed Ali, Luqman Shahzad, and Muhammad Iqrar}
 \authorfooter{
-  \item All authors are with the School of Electrical Engineering and Computer Science (SEECS), National University of Sciences and Technology (NUST), Islamabad, Pakistan. Group: [Group name]. Course: CS 366 Data Visualization, Fall 2026.
+  \item All authors are with the School of Electrical Engineering and Computer Science (SEECS), National University of Sciences and Technology (NUST), Islamabad, Pakistan. Group: Oculus Datorum. Course: CS 366 Data Visualization, Fall 2026.
 }
 \abstract{This report presents the exploratory data analysis (EDA) behind our semester project, Beyond the Scoreline. The data are the integrated, cleaned tables of the project: 37,888 shots (37,488 of them non-penalty) from StatsBomb event data for all 1,517 matches of the 2015/16 Premier League, La Liga, Serie A and Ligue 1, joined with football-data.co.uk betting odds, Elo ratings and OpenStreetMap stadium coordinates. The whole EDA was built in Tableau as a workbook of five dashboards and eighteen views that cover distribution, relationship, category, time-series and geographical analysis, with summary statistics, histograms, a correlation matrix and a map all computed by Tableau on the same tables the project dashboards use. We report seven findings: chances are strongly right-skewed (half of all shots are worth less than 0.05 xG); a club's xG difference explains its points far better than possession does (r = 0.89 against 0.65); Leicester City, Atletico Madrid and Villarreal sit more than 13 points above that trend; goals rise through a match, with 23\% after minute 75; home advantage ranges from 0.32 to 0.62 points per match by league; and delivery type changes conversion five-fold. From these we derive the five analytical objectives of the project's dashboards.}
 \keywords{Exploratory data analysis, football analytics, expected goals, Tableau, correlation, distribution, time series, geographical analysis}
@@ -130,9 +130,9 @@ O5 Explore one club's passing network and summarize its style against its league
 \begin{table}[tb]\caption{Who did what. Each member built six of the eighteen views and wrote their chart-choice and observation text.}\label{tab:tasks}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.200\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.350\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.450\columnwidth-2\tabcolsep\relax}}\toprule
 \textbf{Member} & \textbf{EDA views built in Tableau} & \textbf{Other work} \\
 \midrule
-Ahmed Ashraf & Spread D1-D4; Venues H1, H2 & Integrated tables for the EDA (long table, team-season and correlation-pair tables), findings F1 and F5 \\
-Muhammad Abdullah & Pairs P1-P4; Season Clock W1, W2 & Workbook assembly (five dashboards, shared controls), findings F2 and F4, objectives table \\
-Zaid Abassi & Breakdowns B1-B4; Season Clock W3; Venues H3 & Report write-up in the VGTC template, findings F3, F6 and F7 \\
+Ahmed Ali & Spread D1-D4; Venues H1, H2 & Integrated tables for the EDA (long table, team-season and correlation-pair tables), findings F1 and F5 \\
+Luqman Shahzad & Pairs P1-P4; Season Clock W1, W2 & Workbook assembly (five dashboards, shared controls), findings F2 and F4, objectives table \\
+Muhammad Iqrar & Breakdowns B1-B4; Season Clock W3; Venues H3 & Report write-up in the VGTC template, findings F3, F6 and F7 \\
 \bottomrule\end{tabular}\end{table}
 All three members checked each other's views against the course's expressiveness and effectiveness principles and verified every number in this report against the statistics file written by the pipeline.
 

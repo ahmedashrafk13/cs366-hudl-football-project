@@ -2,9 +2,9 @@
 \onlineid{0}
 \vgtccategory{Application}
 \title{Beyond the Scoreline: Visualizing Chance Quality, Luck and Style in Europe's Top Four Football Leagues, 2015/16}
-\author{Ahmed Ashraf, Muhammad Abdullah, and Zaid Abassi}
+\author{Ahmed Ali, Luqman Shahzad, and Muhammad Iqrar}
 \authorfooter{
-  \item All authors are with the School of Electrical Engineering and Computer Science (SEECS), National University of Sciences and Technology (NUST), Islamabad, Pakistan. Group: [Group name]. Course: CS 366 Data Visualization, Fall 2026.
+  \item All authors are with the School of Electrical Engineering and Computer Science (SEECS), National University of Sciences and Technology (NUST), Islamabad, Pakistan. Group: Oculus Datorum. Course: CS 366 Data Visualization, Fall 2026.
 }
 \abstract{A football league table counts goals, but goals are rare, noisy events. In 2015/16 Leicester City won the English Premier League at pre-season odds of 5000-1, and analysts still argue whether it was skill or luck. We present Beyond the Scoreline, an interactive Tableau decision-support tool for club performance analysts, recruitment scouts, coaches and football-data journalists. The main dataset is StatsBomb's open event data for all 1,517 matches of the 2015/16 Premier League, La Liga, Serie A and Ligue 1 (5,321,459 on-ball events), from which a documented Python pipeline extracts 37,888 shots with 59 attributes each, including the expected-goals (xG) value of every shot. We join it with match lineups, football-data.co.uk closing betting odds, Elo ratings that we compute from six seasons of results, and OpenStreetMap stadium coordinates. Five linked dashboards hold nineteen visualizations, among them a shot heat map drawn on the pitch, parallel sets that trace every shot from delivery to outcome, a dumbbell chart of points against expected points, a standardised funnel plot of finishing skill, a home-advantage map, parallel coordinates and a radar of team style, and each club's passing network shown both as a node-link diagram on the pitch and as an adjacency matrix, all designed with the What-Why-How framework. The tool shows that chance quality explains league position well (r = 0.89 between points and expected points) but that Leicester finished 14.8 points above expectation, that only 29 of 420 regular shooters beat xG beyond chance, and that the side creating more xG wins only 56\% of matches.}
 \keywords{Football analytics, expected goals, sports visualization, visual analytics, dashboard design, What-Why-How framework, Tableau}
@@ -281,9 +281,9 @@ The idiom follows the data type rather than habit. Multivariate categorical flow
 \begin{table}[tb]\caption{Who did what. Each member designed and built the views listed and wrote their What-Why-How descriptions.}\label{tab:contrib}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.250\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.400\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.350\columnwidth-2\tabcolsep\relax}}\toprule
 \textbf{Member} & \textbf{Visualizations} & \textbf{Other work} \\
 \midrule
-Ahmed Ashraf & Dashboard 1 (C1-C4, incl. C3 parallel sets, C4 treemap); M1 bars, M4 parallel coordinates; A1 passing network & Data pipeline: download, cleaning, joins, Elo, geocoding \\
-Muhammad Abdullah & Dashboard 2 (L1-L4); M2 Elo box plots; A2 pass matrix & EDA figures, Task 2 slides, demo script \\
-Zaid Abassi & Dashboard 3 (S1-S4); M3 market scatter; A3 style radar & VGTC report write-up, final slides \\
+Ahmed Ali & Dashboard 1 (C1-C4, incl. C3 parallel sets, C4 treemap); M1 bars, M4 parallel coordinates; A1 passing network & Data pipeline: download, cleaning, joins, Elo, geocoding \\
+Luqman Shahzad & Dashboard 2 (L1-L4); M2 Elo box plots; A2 pass matrix & EDA figures, Task 2 slides, demo script \\
+Muhammad Iqrar & Dashboard 3 (S1-S4); M3 market scatter; A3 style radar & VGTC report write-up, final slides \\
 \bottomrule\end{tabular}\end{table}
 All members reviewed each other's views against the course's expressiveness and effectiveness principles, checked every number against the pipeline's statistics files and rehearsed the ten-minute demonstration together.
 

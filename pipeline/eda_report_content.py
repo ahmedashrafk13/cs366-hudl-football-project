@@ -300,9 +300,9 @@ table([["Objective", "Driven by", "Project dashboard"],
 # ---------------------------------------------------------------- 5 Task distribution
 h1("Task Distribution")
 table([["Member", "EDA views built in Tableau", "Other work"],
-       ["Ahmed Ashraf", "Spread D1-D4; Venues H1, H2", "Integrated tables for the EDA (long table, team-season and correlation-pair tables), findings F1 and F5"],
-       ["Muhammad Abdullah", "Pairs P1-P4; Season Clock W1, W2", "Workbook assembly (five dashboards, shared controls), findings F2 and F4, objectives table"],
-       ["Zaid Abassi", "Breakdowns B1-B4; Season Clock W3; Venues H3", "Report write-up in the VGTC template, findings F3, F6 and F7"]],
+       ["Ahmed Ali", "Spread D1-D4; Venues H1, H2", "Integrated tables for the EDA (long table, team-season and correlation-pair tables), findings F1 and F5"],
+       ["Luqman Shahzad", "Pairs P1-P4; Season Clock W1, W2", "Workbook assembly (five dashboards, shared controls), findings F2 and F4, objectives table"],
+       ["Muhammad Iqrar", "Breakdowns B1-B4; Season Clock W3; Venues H3", "Report write-up in the VGTC template, findings F3, F6 and F7"]],
       "Who did what. Each member built six of the eighteen views and wrote their chart-choice and observation text.", [0.2, 0.35, 0.45],
       label="tab:tasks")
 p("All three members checked each other's views against the course's expressiveness and effectiveness principles and verified every number "

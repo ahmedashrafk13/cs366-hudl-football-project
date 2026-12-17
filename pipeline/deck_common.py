@@ -17,8 +17,8 @@ EDA = ROOT / "figures" / "eda"
 DSH = ROOT / "figures" / "dashboards"
 OUT = ROOT / "deliverables"
 TEAM = json.loads((ROOT / "team.json").read_text()) if (ROOT / "team.json").exists() else {
-    "group": "[Group name]",
-    "members": ["Ahmed Ashraf (532687)", "[Member 2 name]", "[Member 3 name]", "[Member 4 name]"]}
+    "group": "Oculus Datorum",
+    "members": ["Ahmed Ali", "Luqman Shahzad", "Luqman Iqrar"]}
 M = TEAM["members"]
 OWN = TEAM.get("owners", {str(i + 1): m for i, m in enumerate(M)})
 

@@ -369,8 +369,8 @@ for nm, meas, ttl, sub in [
 
 # ============================================================================ dashboards
 dashboards = []
-OWN_EDA = {"1": "Ahmed Ashraf", "2": "Muhammad Abdullah", "3": "Zaid Abassi", "4": "Muhammad (W1, W2), Zaid (W3)",
-           "5": "Ahmed (H1, H2), Zaid (H3)"}
+OWN_EDA = {"1": "Ahmed Ali", "2": "Luqman Shahzad", "3": "Muhammad Iqrar", "4": "Luqman (W1, W2), Iqrar (W3)",
+           "5": "Ahmed (H1, H2), Iqrar (H3)"}
 
 
 def page(name, title, sub, owner):

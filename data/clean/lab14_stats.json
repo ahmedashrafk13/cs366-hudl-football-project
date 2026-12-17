@@ -1,0 +1,108 @@
+{
+ "team_matches": 3034,
+ "matches": 1517,
+ "unknown_ref_matches": 49,
+ "referees_10plus": 77,
+ "yellows_per_team_match": {
+  "La Liga|Home": 2.49,
+  "La Liga|Away": 2.77,
+  "Ligue 1|Home": 1.72,
+  "Ligue 1|Away": 2.03,
+  "Premier League|Home": 1.45,
+  "Premier League|Away": 1.66,
+  "Serie A|Home": 2.28,
+  "Serie A|Away": 2.59
+ },
+ "fouls_per_team_match": {
+  "La Liga|Home": 13.6,
+  "La Liga|Away": 13.6,
+  "Ligue 1|Home": 12.9,
+  "Ligue 1|Away": 13.8,
+  "Premier League|Home": 10.1,
+  "Premier League|Away": 11.5,
+  "Serie A|Home": 15.1,
+  "Serie A|Away": 15.3
+ },
+ "away_yellow_share_all": 0.532,
+ "strictest_ref": [
+  [
+   "Jos\u00e9 Mar\u00eda S\u00e1nchez Mart\u00ednez",
+   "La Liga"
+  ],
+  6.76
+ ],
+ "most_lenient_ref": [
+  [
+   "Lee Mason",
+   "Premier League"
+  ],
+  2.5
+ ],
+ "most_away_biased_ref": [
+  [
+   "J\u00e9r\u00f4me Miguelgorry",
+   "Ligue 1"
+  ],
+  0.629
+ ],
+ "ref_away_share_range": [
+  0.406,
+  0.629
+ ],
+ "red_ppm": {
+  "La Liga": {
+   "Had a red card": 0.94,
+   "No red card": 1.45
+  },
+  "Ligue 1": {
+   "Had a red card": 0.94,
+   "No red card": 1.43
+  },
+  "Premier League": {
+   "Had a red card": 0.68,
+   "No red card": 1.41
+  },
+  "Serie A": {
+   "Had a red card": 1.0,
+   "No red card": 1.44
+  }
+ },
+ "red_ppm_all": {
+  "Had a red card": 0.92,
+  "No red card": 1.43
+ },
+ "red_share": 0.127,
+ "corr_fouls_ppda": -0.26,
+ "most_fouling_team": [
+  [
+   "Serie A",
+   "Torino"
+  ],
+  17.3
+ ],
+ "least_fouling_team": [
+  [
+   "Premier League",
+   "Everton"
+  ],
+  8.3
+ ],
+ "yellows_by_block": {
+  "0": 2.25,
+  "1": 2.39,
+  "2": 2.16,
+  "3": 2.12,
+  "4": 2.11,
+  "5": 2.01,
+  "6": 2.07,
+  "7": 2.06,
+  "8": 2.04,
+  "9": 1.96
+ },
+ "ypm_by_league": {
+  "Premier League": 1.55,
+  "La Liga": 2.63,
+  "Serie A": 2.43,
+  "Ligue 1": 1.88
+ }
+}

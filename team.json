@@ -1,30 +1,30 @@
 {
-  "group": "[Group name]",
+  "group": "Oculus Datorum",
   "members": [
-    "Ahmed Ashraf (532687)",
-    "Muhammad Abdullah",
-    "Zaid Abassi"
+    "Ahmed Ali",
+    "Luqman Shahzad",
+    "Muhammad Iqrar"
   ],
   "owners": {
-    "1": "Ahmed Ashraf",
-    "2": "Muhammad Abdullah",
-    "3": "Zaid Abassi",
-    "4": "Ahmed, Muhammad, Zaid",
-    "5": "Ahmed, Muhammad, Zaid"
+    "1": "Ahmed Ali",
+    "2": "Luqman Shahzad",
+    "3": "Muhammad Iqrar",
+    "4": "Ahmed, Luqman, Iqrar",
+    "5": "Ahmed, Luqman, Iqrar"
   },
   "contribution": [
     [
-      "Ahmed Ashraf",
+      "Ahmed Ali",
       "Dashboard 1 (C1-C4, incl. C3 parallel sets, C4 treemap); M1 bars, M4 parallel coordinates; A1 passing network",
       "Data pipeline: download, cleaning, joins, Elo, geocoding"
     ],
     [
-      "Muhammad Abdullah",
+      "Luqman Shahzad",
       "Dashboard 2 (L1-L4); M2 Elo box plots; A2 pass matrix",
       "EDA figures, Task 2 slides, demo script"
     ],
     [
-      "Zaid Abassi",
+      "Muhammad Iqrar",
       "Dashboard 3 (S1-S4); M3 market scatter; A3 style radar",
       "VGTC report write-up, final slides"
     ]
